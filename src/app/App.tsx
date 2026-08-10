@@ -3,21 +3,22 @@ import { SiteHeader } from "./components/layout/SiteHeader";
 import { SiteFooter } from "./components/layout/SiteFooter";
 import { Hero } from "./sections/Hero";
 import { Problem } from "./sections/Problem";
-import { ToolsFail } from "./sections/ToolsFail";
+import { BuyerContext } from "./sections/BuyerContext";
 import { ProductPreview } from "./sections/ProductPreview";
-import { HowItWorks } from "./sections/HowItWorks";
 import { FinalCTA } from "./sections/FinalCTA";
 import { EarlyAccessModal, openEarlyAccess } from "./components/early-access/EarlyAccessModal";
 import { LeadsDashboard } from "./admin/LeadsDashboard";
 import { useOverflowAudit } from "./hooks/useOverflowAudit";
+import { DashboardLightbox } from "./components/dashboard/DashboardLightbox";
+import { Audiences, CoreIdea, EvidenceGap, OrganizationCTA, PerformanceGap, PersonalIntelligence } from "./sections/PositioningSections";
 
 export default function App() {
   const isAdmin = window.location.pathname.replace(/\/$/, "") === "/admin/leads";
   useOverflowAudit(isAdmin);
   useEffect(() => {
-    document.title = "MIRA — Know what people actually understand";
+    document.title = isAdmin ? "Leads — MIRA" : "MIRA — Know what actually landed";
     document.documentElement.lang = "en";
-  }, []);
+  }, [isAdmin]);
 
   if (isAdmin) return <LeadsDashboard />;
 
@@ -28,14 +29,20 @@ export default function App() {
       <main id="content">
         <Hero />
         <Problem />
+        <EvidenceGap />
+        <CoreIdea />
+        <PerformanceGap />
         <ProductPreview />
-        <HowItWorks />
-        <ToolsFail />
+        <BuyerContext />
+        <Audiences />
+        <OrganizationCTA />
+        <PersonalIntelligence />
         <FinalCTA />
       </main>
       <SiteFooter />
-      <a className="mobile-sticky-cta" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("mobile_sticky", event.currentTarget); }}>Try MIRA free</a>
+      <a className="mobile-sticky-cta" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("mobile_sticky", event.currentTarget); }}>Try MIRA</a>
       <EarlyAccessModal />
+      <DashboardLightbox />
     </div>
   );
 }

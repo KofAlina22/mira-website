@@ -105,3 +105,12 @@ button,input,textarea,select{max-width:100%}
   .report-section{padding-bottom:28px}
   .inline-conversion{margin:0 auto}
 }
+
+/* Shared dashboard lightbox */
+.dashboard-zoom-trigger{display:block;width:100%;max-width:100%;margin:0;padding:0;border:0;background:transparent;line-height:0;cursor:zoom-in}
+.dashboard-lightbox{position:fixed;z-index:1200;inset:0;display:flex;align-items:center;justify-content:center;padding:clamp(12px,2.5vw,28px);background:rgba(10,10,20,.75);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:dashboard-lightbox-fade .24s ease-out;touch-action:pinch-zoom}
+.dashboard-lightbox__image{display:block;width:auto;height:auto;max-width:95vw;max-height:90vh;object-fit:contain;user-select:none;-webkit-user-drag:none;touch-action:pinch-zoom}
+.dashboard-lightbox__close{position:fixed;z-index:1;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:46px;height:46px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(15,15,25,.65);color:#fff;cursor:pointer}
+.dashboard-lightbox__close:hover{background:rgba(15,15,25,.9)}
+@keyframes dashboard-lightbox-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.dashboard-lightbox{animation:none}}

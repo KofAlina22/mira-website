@@ -1,8 +1,9 @@
 export const navigation = [
+  { label: "Platform", href: "#platform" },
+  { label: "Evidence", href: "#evidence" },
   { label: "Product", href: "#product" },
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Use cases", href: "#use-cases" },
-  { label: "Pricing", href: "#start" },
+  { label: "Teams", href: "#teams" },
+  { label: "Use cases", href: "#buyer-context" },
 ];
 
 export const metrics = [
@@ -12,8 +13,8 @@ export const metrics = [
 ];
 
 export const workflow = [
-  { step: "01", title: "Capture", text: "Upload a recorded meeting or learning session." },
-  { step: "02", title: "Analyze", text: "MIRA finds understanding, confidence and risks." },
-  { step: "03", title: "Validate", text: "Important findings stay linked to evidence." },
-  { step: "04", title: "Recommend", text: "Your team receives clear next actions." },
+  { step: "01", title: "Capture", text: "Observe real work after learning." },
+  { step: "02", title: "Measure", text: "Identify knowledge, behavior and execution signals." },
+  { step: "03", title: "Connect", text: "Relate skill application to business outcomes." },
+  { step: "04", title: "Improve", text: "Focus learning and coaching where evidence points." },
 ];
