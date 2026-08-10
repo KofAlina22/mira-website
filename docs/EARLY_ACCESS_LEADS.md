@@ -15,17 +15,20 @@ The browser never receives Supabase credentials and never writes to Supabase dir
 `public.early_access_leads` contains:
 
 - `id`: generated UUID primary key
-- `email`: submitted display value after trimming
+- `email`: trimmed, lowercased email value
 - `normalized_email`: lowercased email, unique deduplication key
 - `early_access_consent`: explicit early-access consent; stored records are always `true`
 - `source`: originating CTA
-- `status`: `early_access`, `contacted`, `design_partner`, `converted`, or `removed`
+- `status`: `new`, `contacted`, `interview_scheduled`, `design_partner`, or `rejected`
+- `country`: ISO country code from Cloudflare (`CF-IPCountry`) when available
+- `device`: inferred from user-agent (`Desktop`, `Mobile`, `Tablet`, or fallback `Unknown`)
+- `notes`: internal CRM notes editable from the admin dashboard
 - `locale`: browser/request locale
 - `utm_source`, `utm_medium`, `utm_campaign`: campaign attribution
 - `referrer`: bounded referring URL
-- `user_agent`: bounded request user-agent value
+- `user_agent`: legacy nullable column; the current endpoint does not retain the raw user-agent
 - `created_at`: original server-side creation time
-- `updated_at`: last upsert time
+- `updated_at`: last insert or repeat-signup update time
 
 Row Level Security is enabled. No public table policies are created and `anon`/`authenticated` privileges are revoked. Only the server-side service role writes records.
 
@@ -45,7 +48,10 @@ Never prefix the service-role key with `VITE_`. In Cloudflare Pages, add `SUPABA
 
 ## Apply the migration
 
-The migration is at `supabase/migrations/202608050001_create_early_access_leads.sql`.
+Apply both migrations in order:
+
+- `supabase/migrations/202608050001_create_early_access_leads.sql`
+- `supabase/migrations/202608060001_design_partner_crm.sql`
 
 With a linked Supabase CLI project:
 
@@ -53,7 +59,7 @@ With a linked Supabase CLI project:
 supabase db push
 ```
 
-Alternatively, open **Supabase Dashboard -> SQL Editor**, paste the migration, run it once, and confirm that `public.early_access_leads` exists with RLS enabled and no public policies.
+Alternatively, open **Supabase Dashboard -> SQL Editor**, run both migrations in order, and confirm that `public.early_access_leads` exists with RLS enabled and no public policies.
 
 ## Local development
 
@@ -90,7 +96,7 @@ Expected success body:
 {"ok":true}
 ```
 
-Repeat the request with different email casing and surrounding whitespace. The row count must remain one because `normalized_email` is unique and the endpoint uses an upsert. Confirm that the original `created_at` remains unchanged and `updated_at` advances.
+Repeat the request with different email casing and surrounding whitespace. The row count must remain one because `normalized_email` is unique. The endpoint atomically inserts new addresses with `ignore-duplicates`; on a conflict it updates only normalized email/consent and supplied, non-empty attribution fields. Confirm that the original `created_at`, `status`, `notes`, and other manually managed CRM fields remain unchanged while `updated_at` advances.
 
 Also verify:
 
@@ -106,7 +112,7 @@ Also verify:
 Open **Supabase Dashboard -> Table Editor -> early_access_leads**. For the active opt-in pool, filter:
 
 ```text
-status = early_access
+status = new
 early_access_consent = true
 ```
 
@@ -115,7 +121,7 @@ Equivalent SQL:
 ```sql
 select *
 from public.early_access_leads
-where status = 'early_access'
+where status = 'new'
   and early_access_consent = true
 order by created_at desc;
 ```
@@ -137,7 +143,7 @@ Configure these server-side Cloudflare Pages variables/secrets:
 - `TELEGRAM_BOT_TOKEN`: optional Telegram bot token
 - `TELEGRAM_CHAT_ID`: optional Telegram destination chat ID
 
-`SUPABASE_SERVICE_ROLE_KEY` must remain a server-side secret. Never create a `VITE_`-prefixed copy. Email and Telegram delivery run after the database write; a provider outage is logged without losing the registration.
+`SUPABASE_SERVICE_ROLE_KEY` must remain a server-side secret. Never create a `VITE_`-prefixed copy. Email and Telegram delivery run only after a newly inserted database row. Repeat signups return the same normal success response without generating duplicate notifications. Provider calls have a 6.5-second timeout; timeout or provider failure is logged without losing the registration or changing the success response.
 
 ## Remove a lead on request
 
@@ -150,16 +156,18 @@ where normalized_email = lower(trim('person@example.com'));
 
 Confirm the deletion before responding to the requester. Public deletion is intentionally unavailable because RLS has no public policies.
 
-## Connect an email provider later
+## Optional downstream provider sync
 
-Treat Supabase as the consent source of truth. A future server-side sync or scheduled Cloudflare job can select records where `status = 'early_access'` and `early_access_consent = true`, send them to the provider, and update `status` to `contacted`. Keep provider API keys server-side, make the sync idempotent, and record provider failures without exposing them to the browser.
+Treat Supabase as the consent source of truth. A future server-side sync or scheduled Cloudflare job can select records where `status = 'new'` and `early_access_consent = true`, send them to another provider, and update `status` to `contacted`. Keep provider API keys server-side, make the sync idempotent, and record provider failures without exposing them to the browser.
 
 ## Deployment checklist
 
-1. Apply the Supabase migration.
+1. Apply both Supabase migrations in order.
 2. In Cloudflare Pages, configure `SUPABASE_URL`.
 3. Add `SUPABASE_SERVICE_ROLE_KEY` as an encrypted secret.
 4. Set `EARLY_ACCESS_ALLOWED_ORIGIN` to the exact public site origin, without a trailing slash.
 5. Deploy the repository; Cloudflare Pages automatically maps `functions/api/early-access.ts` to `/api/early-access`.
-6. Submit one test lead, repeat it with different casing, and verify one row in Supabase.
-7. Test invalid input and temporarily missing secrets to confirm safe error responses.
+6. Configure the optional Resend and Telegram variables if notifications are required.
+7. Submit one test lead, repeat it with different casing, and verify one row and one notification set in Supabase/provider logs.
+8. Confirm the repeat signup preserved `created_at`, `status`, and `notes`, updated only supplied attribution, and advanced `updated_at`.
+9. Test invalid input and temporarily missing secrets to confirm safe error responses.

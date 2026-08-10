@@ -34,6 +34,7 @@ type LeadRecord = {
 };
 
 const MAX_BODY_BYTES = 8192;
+const NOTIFICATION_TIMEOUT_MS = 6500;
 const PRODUCTION_ORIGIN = "https://ai-mira.tech";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SOURCES = new Set([
@@ -43,7 +44,11 @@ const SOURCES = new Set([
   "report_copy",
   "report_preview",
   "comparison",
+  "organization_cta",
+  "organization_cta_design_partner",
   "final_cta",
+  "final_cta_design_partner",
+  "faq",
   "mobile_sticky",
   "unknown",
 ]);
@@ -97,6 +102,16 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]!));
 }
 
+async function fetchWithTimeout(input: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), NOTIFICATION_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function sendNotifications(env: Env, lead: LeadRecord): Promise<void> {
   const fields = [
     ["Email", lead.email], ["Time", `${lead.created_at.replace("T", " ").replace(/:\d\d\.\d+Z$/, "")} UTC`],
@@ -106,11 +121,11 @@ async function sendNotifications(env: Env, lead: LeadRecord): Promise<void> {
   const jobs: Promise<unknown>[] = [];
   if (env.RESEND_API_KEY && env.LEAD_NOTIFICATION_EMAIL) {
     const rows = fields.map(([label, value]) => `<tr><td style="padding:7px 18px 7px 0;color:#777">${label}</td><td style="padding:7px 0;color:#111">${escapeHtml(value)}</td></tr>`).join("");
-    jobs.push(fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: env.LEAD_NOTIFICATION_FROM ?? "MIRA Leads <leads@ai-mira.tech>", to: [env.LEAD_NOTIFICATION_EMAIL], subject: `New Design Partner Lead — ${lead.email}`, html: `<div style="font-family:Inter,Arial,sans-serif;max-width:640px;padding:28px"><h1 style="font-size:22px">New Design Partner Lead</h1><table>${rows}</table></div>` }) }).then(async (response) => { if (!response.ok) throw new Error(`Resend ${response.status}: ${await response.text()}`); }));
+    jobs.push(fetchWithTimeout("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: env.LEAD_NOTIFICATION_FROM ?? "MIRA Leads <leads@ai-mira.tech>", to: [env.LEAD_NOTIFICATION_EMAIL], subject: `New Design Partner Lead — ${lead.email}`, html: `<div style="font-family:Inter,Arial,sans-serif;max-width:640px;padding:28px"><h1 style="font-size:22px">New Design Partner Lead</h1><table>${rows}</table></div>` }) }).then(async (response) => { if (!response.ok) throw new Error(`Resend ${response.status}: ${await response.text()}`); }));
   }
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
     const text = ["<b>New Design Partner Lead</b>", ...fields.map(([label, value]) => `\n<b>${escapeHtml(label)}:</b>\n${escapeHtml(value)}`)].join("\n");
-    jobs.push(fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, parse_mode: "HTML", disable_web_page_preview: true }) }).then(async (response) => { if (!response.ok) throw new Error(`Telegram ${response.status}: ${await response.text()}`); }));
+    jobs.push(fetchWithTimeout(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, parse_mode: "HTML", disable_web_page_preview: true }) }).then(async (response) => { if (!response.ok) throw new Error(`Telegram ${response.status}: ${await response.text()}`); }));
   }
   const results = await Promise.allSettled(jobs);
   results.forEach((result) => { if (result.status === "rejected") console.error("[MIRA] Lead notification failed.", result.reason); });
@@ -160,9 +175,9 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     return json({ ok: true }, 200, allowedOrigin);
   }
 
-  const email = typeof body.email === "string" ? body.email.trim() : "";
-  const normalizedEmail = email.toLowerCase();
-  if (!email || email.length > 254 || !EMAIL_PATTERN.test(normalizedEmail)) {
+  const submittedEmail = typeof body.email === "string" ? body.email.trim() : "";
+  const normalizedEmail = submittedEmail.toLowerCase();
+  if (!submittedEmail || submittedEmail.length > 254 || !EMAIL_PATTERN.test(normalizedEmail)) {
     return json({ ok: false, code: "INVALID_EMAIL", message: "Please enter a valid work email." }, 400, allowedOrigin);
   }
   if (body.early_access_consent !== true) {
@@ -179,9 +194,24 @@ export async function onRequest(context: PagesContext): Promise<Response> {
 
   const requestedSource = clean(body.source, 80)?.replace(/-/g, "_") ?? "unknown";
   const source = SOURCES.has(requestedSource) ? requestedSource : "unknown";
-  const attribution = getAttribution(body, request);
+  const { user_agent: userAgent, ...attribution } = getAttribution(body, request);
   const country = clean(request.headers.get("CF-IPCountry"), 2);
-  const device = deviceFromUserAgent(attribution.user_agent);
+  const device = deviceFromUserAgent(userAgent);
+  const leadPayload: Record<string, string | boolean> = {
+    email: normalizedEmail,
+    normalized_email: normalizedEmail,
+    early_access_consent: true,
+  };
+
+  // Omit unavailable attribution so a repeat signup cannot erase useful data.
+  // Columns not present here (created_at, status, notes, etc.) are never part of
+  // the conflict update and therefore retain their existing CRM values.
+  if (source !== "unknown") leadPayload.source = source;
+  if (country) leadPayload.country = country;
+  if (device !== "Unknown") leadPayload.device = device;
+  for (const [key, value] of Object.entries(attribution)) {
+    if (value) leadPayload[key] = value;
+  }
 
   try {
     const response = await fetch(`${supabaseUrl}/rest/v1/early_access_leads?on_conflict=normalized_email`, {
@@ -190,17 +220,9 @@ export async function onRequest(context: PagesContext): Promise<Response> {
         apikey: serviceRoleKey,
         Authorization: `Bearer ${serviceRoleKey}`,
         "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=representation",
+        Prefer: "resolution=ignore-duplicates,return=representation",
       },
-      body: JSON.stringify({
-        email,
-        normalized_email: normalizedEmail,
-        early_access_consent: true,
-        source,
-        country,
-        device,
-        ...attribution,
-      }),
+      body: JSON.stringify(leadPayload),
     });
 
     if (!response.ok) {
@@ -210,7 +232,28 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     }
     const records = await response.json() as LeadRecord[];
     const lead = records[0];
-    if (lead) await sendNotifications(env, lead);
+    if (lead) {
+      await sendNotifications(env, lead);
+      return json({ ok: true }, 200, allowedOrigin);
+    }
+
+    const updatePayload = { ...leadPayload };
+    delete updatePayload.normalized_email;
+    const updateResponse = await fetch(`${supabaseUrl}/rest/v1/early_access_leads?normalized_email=eq.${encodeURIComponent(normalizedEmail)}`, {
+      method: "PATCH",
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify(updatePayload),
+    });
+    if (!updateResponse.ok) {
+      const supabaseBody = await updateResponse.text();
+      console.error("[MIRA] Early-access duplicate update failed.", development ? { supabaseStatus: updateResponse.status, supabaseResponseBody: supabaseBody } : { status: updateResponse.status });
+      return json({ ok: false, code: "STORAGE_ERROR", message: "We couldn’t save your request. Please try again.", ...(development ? { debug: { reason: "SUPABASE_ERROR", status: updateResponse.status, responseBody: supabaseBody } } : {}) }, 502, allowedOrigin);
+    }
     return json({ ok: true }, 200, allowedOrigin);
   } catch (error) {
     const detail = error instanceof Error ? { name: error.name, message: error.message } : { message: String(error) };

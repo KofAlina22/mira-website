@@ -3,7 +3,7 @@ import { Check, X } from "lucide-react";
 
 type ModalStep = "email" | "consent" | "success" | "declined";
 type OpenDetail = { source: string; trigger?: HTMLElement | null; email?: string };
-type EarlyAccessLead = { email: string; early_access_consent: true; source: string; created_at: string };
+type EarlyAccessLead = { email: string; early_access_consent: true; source: string; created_at: string; company_website: string };
 
 const OPEN_EVENT = "mira:open-early-access";
 
@@ -67,6 +67,7 @@ export function EarlyAccessModal() {
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState("");
+  const [companyWebsite, setCompanyWebsite] = useState("");
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
@@ -87,6 +88,7 @@ export function EarlyAccessModal() {
       setTouched(false);
       setSaving(false);
       setStorageError("");
+      setCompanyWebsite("");
       setStep("email");
       setOpen(true);
     };
@@ -145,6 +147,7 @@ export function EarlyAccessModal() {
       early_access_consent: true,
       source,
       created_at: new Date().toISOString(),
+      company_website: companyWebsite,
     });
     setSaving(false);
     if (result.ok) setStep("success");
@@ -159,6 +162,7 @@ export function EarlyAccessModal() {
       <h2 id="early-access-title">Be among the first to try MIRA.</h2>
       <p id="early-access-description">Enter your work email and we’ll let you know when early access becomes available.</p>
       <form onSubmit={submitEmail} noValidate>
+        <input className="early-access-honeypot" type="text" name="company_website" value={companyWebsite} onChange={(event)=>setCompanyWebsite(event.target.value)} tabIndex={-1} aria-hidden="true" autoComplete="off"/>
         <label htmlFor="early-access-email">Work email</label>
         <input ref={inputRef} id="early-access-email" type="email" inputMode="email" autoComplete="email" placeholder="name@company.com" value={email} aria-invalid={touched && !emailValid} aria-describedby={touched && !emailValid ? "early-access-error" : undefined} onBlur={() => setTouched(true)} onChange={(event) => setEmail(event.target.value)} required/>
         {touched && !emailValid && <span className="early-access-error" id="early-access-error" role="alert">Enter a valid work email.</span>}
