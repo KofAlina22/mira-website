@@ -12,6 +12,7 @@ import { useOverflowAudit } from "./hooks/useOverflowAudit";
 import { DashboardLightbox } from "./components/dashboard/DashboardLightbox";
 import { Audiences, CoreIdea, EvidenceGap, OrganizationCTA, PerformanceGap, PersonalIntelligence } from "./sections/PositioningSections";
 import { TrustPage } from "./pages/TrustPage";
+import { FAQ, TrustAndSecurity } from "./sections/TrustAndFAQ";
 
 export default function App() {
   const path = window.location.pathname.replace(/\/$/, "") || "/";
@@ -52,6 +53,8 @@ export default function App() {
         <Audiences />
         <OrganizationCTA />
         <PersonalIntelligence />
+        <TrustAndSecurity />
+        <FAQ />
         <FinalCTA />
       </main>
       <SiteFooter />
