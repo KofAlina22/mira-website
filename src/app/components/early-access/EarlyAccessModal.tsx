@@ -174,7 +174,7 @@ export function EarlyAccessModal() {
       <div className="early-access-actions"><button className="button button--primary" type="button" disabled={saving} onClick={confirmConsent}>{saving ? "Connecting…" : "Yes, notify me"}</button><button className="button button--secondary" type="button" disabled={saving} onClick={() => setStep("declined")}>Not now</button></div>
     </>
   ) : step === "success" ? (
-    <><span className="early-access-state-icon"><Check size={20}/></span><h2 id="early-access-title">You’re on the early-access list.</h2><p id="early-access-description">We’ll email you when MIRA is ready to try.</p><div className="early-access-actions"><button className="button button--primary" type="button" onClick={close}>Done</button></div></>
+    <><span className="early-access-state-icon"><Check size={20}/></span><h2 id="early-access-title">We received your request.</h2><p id="early-access-description">MIRA is preparing early access. Our team will contact you about access when it is ready.</p><div className="early-access-actions"><button className="button button--primary" type="button" onClick={close}>Done</button></div></>
   ) : (
     <><h2 id="early-access-title">No problem.</h2><p id="early-access-description">You can join the early-access list at any time.</p><div className="early-access-actions"><button className="button button--primary" type="button" onClick={close}>Close</button></div></>
   );
