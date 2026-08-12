@@ -23,12 +23,11 @@ export function SiteHeader() {
           {navigation.map((item) => <a key={item.href} href={`/${item.href}`}>{item.label}</a>)}
         </nav>
         <div className="nav-actions">
-          <a className="text-link desktop-only" href="/#start">Log in</a>
           <a className="button button--primary desktop-only" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("header", event.currentTarget); }}>Try MIRA <ArrowRight size={14} /></a>
           <button className="menu-button" type="button" aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
         </div>
       </div>
-      {open && <nav id="mobile-menu" className="mobile-nav" aria-label="Mobile navigation">{navigation.map((item) => <a key={item.href} href={`/${item.href}`} onClick={() => setOpen(false)}>{item.label}</a>)}<a href="/#start" onClick={() => setOpen(false)}>Log in</a><a className="button button--primary" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("mobile_header", event.currentTarget); }}>Try MIRA</a></nav>}
+      {open && <nav id="mobile-menu" className="mobile-nav" aria-label="Mobile navigation">{navigation.map((item) => <a key={item.href} href={`/${item.href}`} onClick={() => setOpen(false)}>{item.label}</a>)}<a className="button button--primary" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("mobile_header", event.currentTarget); }}>Try MIRA</a></nav>}
     </header>
   );
 }

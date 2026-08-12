@@ -1,7 +1,7 @@
 {
-  "name": "MIRA — Meeting and Learning Intelligence",
+  "name": "MIRA — Understanding Intelligence",
   "short_name": "MIRA",
-  "description": "MIRA turns meetings and learning sessions into evidence-linked insights and clear next actions.",
+  "description": "MIRA shows what was understood, what stayed unclear, and what needs attention.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
