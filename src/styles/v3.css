@@ -51,13 +51,16 @@
 .hero-intelligence__orchestration span{margin-top:3px;color:#585b70;font-size:7px;line-height:1.3;text-transform:capitalize}
 .hero-intelligence__mobile-heading{display:none}
 
+@media(min-width:801px){.hero-intelligence__core{width:100%;box-sizing:content-box;padding-right:12px}.hero-intelligence__llm-connector{bottom:calc(100% - 5px);height:12px}.hero-intelligence__paths--output-volume,.hero-intelligence__paths--outgoing,.hero-intelligence__output-terminals,.hero-intelligence__paths--base .hero-intelligence__output-flow{transform-box:view-box;transform:translateY(-49px)}.hero-intelligence__outputs{transform:translateY(-49px)}}
+@media(min-width:1051px){.hero-intelligence__inputs .hero-intelligence__group:first-of-type{transform:translateY(-60px)}}
+
 @keyframes mira-flow-in{0%,4%{stroke-dashoffset:1;opacity:0}9%{opacity:.72}34%{stroke-dashoffset:0;opacity:.72}42%,100%{stroke-dashoffset:0;opacity:0}}
 @keyframes mira-core-breathe{0%,100%{opacity:.65;filter:blur(8px)}50%{opacity:.82;filter:blur(10px)}}
 @keyframes mira-core-orbit{to{stroke-dashoffset:-48}}
 @keyframes mira-core-particles{to{stroke-dashoffset:-100}}
 @keyframes mira-flow-out{0%,43%{stroke-dashoffset:1;opacity:0}49%{opacity:.75}75%{stroke-dashoffset:0;opacity:.75}84%,100%{stroke-dashoffset:0;opacity:0}}
 
-@media(max-width:1050px) and (min-width:801px){.hero-intelligence__diagram{grid-template-columns:minmax(92px,.7fr) minmax(190px,1.32fr) minmax(112px,.8fr);gap:9px;padding:14px 0 10px}.hero-intelligence__side{gap:21px}.hero-intelligence__outputs{gap:16px}.hero-intelligence__group strong{font-size:9px}.hero-intelligence__group small{font-size:7px}.hero-intelligence__icon-row{gap:7px}.hero-intelligence__core>strong{font-size:12px}.hero-intelligence__core>small,.hero-intelligence__orchestration span{font-size:6px}}
+@media(max-width:1050px) and (min-width:801px){.hero-intelligence__diagram{grid-template-columns:minmax(92px,.7fr) minmax(190px,1.32fr) minmax(112px,.8fr);gap:9px;padding:14px 0 10px}.hero-intelligence__side{gap:21px}.hero-intelligence__inputs .hero-intelligence__group:first-of-type{transform:translateY(-41px)}.hero-intelligence__paths--output-volume,.hero-intelligence__paths--outgoing,.hero-intelligence__output-terminals,.hero-intelligence__paths--base .hero-intelligence__output-flow,.hero-intelligence__outputs{transform:translateY(-46px)}.hero-intelligence__outputs{gap:16px}.hero-intelligence__group strong{font-size:9px}.hero-intelligence__group small{font-size:7px}.hero-intelligence__icon-row{gap:7px}.hero-intelligence__core>strong{font-size:12px}.hero-intelligence__core>small,.hero-intelligence__orchestration span{font-size:6px}}
 
 @media(max-width:800px){.v3-hero .hero-dashboard{max-width:720px;justify-self:center}.hero-intelligence__diagram{grid-template-columns:minmax(120px,.78fr) minmax(250px,1.35fr) minmax(150px,.92fr)}}
 
