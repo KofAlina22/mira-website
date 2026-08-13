@@ -294,6 +294,7 @@ export default defineConfig(({ mode }) => {
           security: path.resolve(__dirname, 'security/index.html'),
           privacy: path.resolve(__dirname, 'privacy/index.html'),
           terms: path.resolve(__dirname, 'terms/index.html'),
+          adminLeads: path.resolve(__dirname, 'admin/leads/index.html'),
         },
       },
     },
