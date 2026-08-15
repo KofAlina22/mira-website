@@ -1,3 +1,5 @@
+import { isAcceptedEarlyAccessSource } from "../../src/shared/earlyAccessSources.ts";
+
 interface Env {
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
@@ -37,22 +39,6 @@ const MAX_BODY_BYTES = 8192;
 const NOTIFICATION_TIMEOUT_MS = 6500;
 const PRODUCTION_ORIGIN = "https://ai-mira.tech";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const SOURCES = new Set([
-  "header",
-  "mobile_header",
-  "hero",
-  "report_copy",
-  "report_preview",
-  "comparison",
-  "organization_cta",
-  "organization_cta_design_partner",
-  "final_cta",
-  "final_cta_design_partner",
-  "faq",
-  "mobile_sticky",
-  "unknown",
-]);
-
 function json(body: Record<string, unknown>, status = 200, origin?: string): Response {
   const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   if (origin) {
@@ -193,7 +179,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   }
 
   const requestedSource = clean(body.source, 80)?.replace(/-/g, "_") ?? "unknown";
-  const source = SOURCES.has(requestedSource) ? requestedSource : "unknown";
+  const source = isAcceptedEarlyAccessSource(requestedSource) ? requestedSource : "unknown";
   const { user_agent: userAgent, ...attribution } = getAttribution(body, request);
   const country = clean(request.headers.get("CF-IPCountry"), 2);
   const device = deviceFromUserAgent(userAgent);

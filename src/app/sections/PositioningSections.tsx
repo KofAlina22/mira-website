@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, BriefcaseBusiness, ChartNoAxesCombined, GraduationCap, Handshake, Headphones, Presentation, ShieldCheck, Sparkles, Target, Users } from "lucide-react";
 import { Reveal } from "../components/ui/Reveal";
 import { openEarlyAccess } from "../components/early-access/EarlyAccessModal";
+import type { ActiveEarlyAccessSource } from "../../shared/earlyAccessSources";
 
 export function CoreIdea() {
   return <section className="v3-thesis"><Reveal className="section v3-thesis__inner"><p><span>Training teaches.</span> <span>Performance proves.</span></p><strong>MIRA measures the difference.</strong></Reveal></section>;
@@ -69,7 +70,7 @@ export function Audiences() {
 }
 
 export function OrganizationCTA() {
-  return <Reveal className="section organization-cta"><div><p className="eyebrow">Across your organization</p><strong>See what MIRA could reveal across your organization.</strong></div><div><a className="button button--primary" href="#early-access" onClick={(event)=>{event.preventDefault();openEarlyAccess("organization_cta",event.currentTarget)}}>Try MIRA <ArrowRight size={14}/></a><DesignPartnerCTA source="organization_cta"/></div></Reveal>;
+  return <Reveal className="section organization-cta"><div><p className="eyebrow">Across your organization</p><strong>See what MIRA could reveal across your organization.</strong></div><div><a className="button button--primary" href="#early-access" onClick={(event)=>{event.preventDefault();openEarlyAccess("organization_cta",event.currentTarget)}}>Try MIRA <ArrowRight size={14}/></a><DesignPartnerCTA source="organization_cta_design_partner"/></div></Reveal>;
 }
 
 export function EnterpriseUseCases() {
@@ -81,6 +82,8 @@ export function PersonalIntelligence() {
   return <section className="section v3-personal"><Reveal className="v3-personal__card"><div><p className="eyebrow">Future direction</p><h2>Personal Intelligence</h2><p>A private AI workspace for people who want to understand how they learn, communicate and perform.</p><span className="v3-coming"><Sparkles size={13}/> In development</span></div><div className="v3-personal__uses">{["Personal learning","Interview preparation","Leadership development","Communication improvement","Negotiation practice","Public speaking","Career growth"].map(item=><span key={item}>{item}</span>)}</div></Reveal></section>;
 }
 
-export function DesignPartnerCTA({ source = "comparison" }: { source?: string }) {
+// Temporary P8.1 compatibility seam: these CTA-specific source variants preserve
+// Design Partner intent until the CRM has a dedicated `lead_type` field.
+export function DesignPartnerCTA({ source }: { source: Extract<ActiveEarlyAccessSource, "organization_cta_design_partner" | "final_cta_design_partner"> }) {
   return <a className="button button--secondary" href="#early-access" onClick={(event)=>{event.preventDefault();openEarlyAccess(source,event.currentTarget)}}>Become a Design Partner <Handshake size={14}/></a>;
 }

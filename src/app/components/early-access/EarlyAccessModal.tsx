@@ -1,13 +1,14 @@
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
+import type { ActiveEarlyAccessSource } from "../../../shared/earlyAccessSources";
 
 type ModalStep = "email" | "consent" | "success" | "declined";
-type OpenDetail = { source: string; trigger?: HTMLElement | null; email?: string };
-type EarlyAccessLead = { email: string; early_access_consent: true; source: string; created_at: string; company_website: string };
+type OpenDetail = { source: ActiveEarlyAccessSource; trigger?: HTMLElement | null; email?: string };
+type EarlyAccessLead = { email: string; early_access_consent: true; source: ActiveEarlyAccessSource | "unknown"; created_at: string; company_website: string };
 
 const OPEN_EVENT = "mira:open-early-access";
 
-export function openEarlyAccess(source: string, trigger?: HTMLElement | null, email = "") {
+export function openEarlyAccess(source: ActiveEarlyAccessSource, trigger?: HTMLElement | null, email = "") {
   window.dispatchEvent(new CustomEvent<OpenDetail>(OPEN_EVENT, { detail: { source, trigger, email } }));
 }
 
@@ -63,7 +64,7 @@ export function EarlyAccessModal() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<ModalStep>("email");
   const [email, setEmail] = useState("");
-  const [source, setSource] = useState("unknown");
+  const [source, setSource] = useState<ActiveEarlyAccessSource | "unknown">("unknown");
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState("");

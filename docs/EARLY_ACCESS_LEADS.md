@@ -32,6 +32,28 @@ The browser never receives Supabase credentials and never writes to Supabase dir
 
 Row Level Security is enabled. No public table policies are created and `anon`/`authenticated` privileges are revoked. Only the server-side service role writes records.
 
+## CTA source contract
+
+`source` identifies the UI entry point that opened the early-access modal. It is not an acquisition channel, UTM source, lifecycle stage, or permanent lead type. The shared contract is defined in `src/shared/earlyAccessSources.ts` and consumed by both the frontend and the Cloudflare Function.
+
+The active source values are:
+
+- `header`
+- `mobile_header`
+- `hero`
+- `product_preview`
+- `comparison`
+- `organization_cta`
+- `organization_cta_design_partner`
+- `final_cta`
+- `final_cta_design_partner`
+- `faq`
+- `mobile_sticky`
+
+The two `_design_partner` variants are a temporary compatibility mechanism that preserves visitor intent while the current schema has no `lead_type` field. A future CRM lifecycle gate should replace this temporary source distinction with a dedicated lead-type field while keeping CTA placement separate.
+
+`report_copy` and `report_preview` are deprecated and are not emitted by the current frontend. The API continues to accept them temporarily so previously deployed or cached clients are not broken.
+
 ## Consent behavior
 
 A record is written only after the visitor selects **Yes, notify me**. Entering an email, selecting **Continue**, selecting **Not now**, or closing the dialog performs no storage request. The endpoint independently requires `early_access_consent === true`.

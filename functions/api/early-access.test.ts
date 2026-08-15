@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { extname, join } from "node:path";
 import test from "node:test";
 
+import {
+  ACTIVE_EARLY_ACCESS_SOURCES,
+  DEPRECATED_EARLY_ACCESS_SOURCES,
+} from "../../src/shared/earlyAccessSources.ts";
 import { onRequest } from "./early-access.ts";
 
 type StoredLead = Record<string, unknown> & {
@@ -14,6 +20,28 @@ const baseEnv = {
   SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
   EARLY_ACCESS_ALLOWED_ORIGIN: origin,
 };
+
+function collectFrontendSources(directory = join(process.cwd(), "src", "app")): string[] {
+  const sources = new Set<string>();
+  const patterns = [
+    /openEarlyAccess\(\s*["']([a-z0-9_]+)["']/g,
+    /<DesignPartnerCTA\s+source=["']([a-z0-9_]+)["']/g,
+  ];
+  const visit = (current: string) => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const path = join(current, entry.name);
+      if (entry.isDirectory()) visit(path);
+      else if (extname(entry.name) === ".tsx") {
+        const source = readFileSync(path, "utf8");
+        for (const pattern of patterns) {
+          for (const match of source.matchAll(pattern)) sources.add(match[1]);
+        }
+      }
+    }
+  };
+  visit(directory);
+  return [...sources].sort();
+}
 
 function request(body: Record<string, unknown>, requestOrigin = origin): Request {
   return new Request(`${origin}/api/early-access`, {
@@ -87,13 +115,40 @@ test("early-access backend hardening", async (t) => {
     assert.equal(backend.rows.size, 0);
   });
 
-  await t.test("accepts active CTA sources and normalizes unknown sources", async () => {
-    const sources = ["header", "mobile_header", "hero", "report_copy", "report_preview", "comparison", "organization_cta", "organization_cta_design_partner", "final_cta", "final_cta_design_partner", "faq", "mobile_sticky"];
+  await t.test("keeps the real frontend vocabulary synchronized with the shared active contract", () => {
+    const expected = [
+      "header", "mobile_header", "hero", "product_preview", "comparison",
+      "organization_cta", "organization_cta_design_partner", "final_cta",
+      "final_cta_design_partner", "faq", "mobile_sticky",
+    ];
+    assert.deepEqual([...ACTIVE_EARLY_ACCESS_SOURCES], expected);
+    assert.deepEqual(collectFrontendSources(), [...expected].sort());
+  });
+
+  await t.test("accepts every active CTA source", async () => {
     const backend = createBackend(); globalThis.fetch = backend.fetchMock;
-    for (const [index, source] of sources.entries()) {
+    for (const [index, source] of ACTIVE_EARLY_ACCESS_SOURCES.entries()) {
       await submit({ email: `source${index}@company.com`, early_access_consent: true, source });
       assert.equal(backend.rows.get(`source${index}@company.com`)!.source, source);
     }
+  });
+
+  await t.test("stores Product Preview as product_preview instead of unknown", async () => {
+    const backend = createBackend(); globalThis.fetch = backend.fetchMock;
+    await submit({ email: "product-preview@company.com", early_access_consent: true, source: "product_preview" });
+    assert.equal(backend.rows.get("product-preview@company.com")!.source, "product_preview");
+  });
+
+  await t.test("continues accepting deprecated sources for deployed-client compatibility", async () => {
+    const backend = createBackend(); globalThis.fetch = backend.fetchMock;
+    for (const [index, source] of DEPRECATED_EARLY_ACCESS_SOURCES.entries()) {
+      await submit({ email: `deprecated${index}@company.com`, early_access_consent: true, source });
+      assert.equal(backend.rows.get(`deprecated${index}@company.com`)!.source, source);
+    }
+  });
+
+  await t.test("normalizes an invalid arbitrary source to unknown", async () => {
+    const backend = createBackend(); globalThis.fetch = backend.fetchMock;
     await submit({ email: "unknown@company.com", early_access_consent: true, source: "invented_source" });
     assert.equal(backend.rows.get("unknown@company.com")!.source, undefined);
   });
