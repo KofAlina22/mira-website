@@ -69,22 +69,35 @@ function createBackend(options: { providerFails?: boolean } = {}) {
       notifications.telegram += 1;
       return new Response(options.providerFails ? "provider unavailable" : "{}", { status: options.providerFails ? 503 : 200 });
     }
-    assert.match(url, /^https:\/\/project\.supabase\.co\/rest\/v1\/early_access_leads/);
+    assert.equal(url, "https://project.supabase.co/rest/v1/rpc/submit_early_access_lead");
+    assert.equal(new Headers(init.headers).get("Content-Profile"), "api");
+    assert.equal(new Headers(init.headers).get("Accept-Profile"), "api");
     const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
-    if (init.method === "POST") {
-      const normalized = String(payload.normalized_email);
-      if (rows.has(normalized)) return Response.json([]);
+    assert.equal(init.method, "POST");
+    const normalized = String(payload.p_email);
+    const existing = rows.get(normalized);
+    if (!existing) {
       const timestamp = `2026-08-10T12:00:0${clock++}.000Z`;
-      const row = { id: `lead-${clock}`, status: "new", notes: "", created_at: timestamp, updated_at: timestamp, ...payload } as StoredLead;
+      const row = {
+        id: `lead-${clock}`, email: normalized, normalized_email: normalized,
+        early_access_consent: true, source: payload.p_source, locale: payload.p_locale,
+        utm_source: payload.p_utm_source, utm_medium: payload.p_utm_medium,
+        utm_campaign: payload.p_utm_campaign, referrer: payload.p_referrer,
+        country: payload.p_country, device: payload.p_device,
+        status: "new", notes: "", created_at: timestamp, updated_at: timestamp,
+      } as StoredLead;
       rows.set(normalized, row);
-      return Response.json([row], { status: 201 });
+      return Response.json([{ inserted: true, lead_id: row.id, email: row.email, created_at: row.created_at, country: row.country, device: row.device, utm_source: row.utm_source, utm_medium: row.utm_medium, utm_campaign: row.utm_campaign, referrer: row.referrer }]);
     }
-    assert.equal(init.method, "PATCH");
-    const normalized = decodeURIComponent(url.split("normalized_email=eq.")[1]);
-    const row = rows.get(normalized);
-    assert.ok(row, "duplicate row exists before limited update");
-    Object.assign(row, payload, { updated_at: `2026-08-10T12:01:0${clock++}.000Z` });
-    return new Response(null, { status: 204 });
+    existing.email = normalized;
+    existing.early_access_consent = true;
+    if (payload.p_source !== "unknown") existing.source = payload.p_source;
+    for (const key of ["locale", "utm_source", "utm_medium", "utm_campaign", "referrer", "country"] as const) {
+      const value = payload[`p_${key}`]; if (value) existing[key] = value;
+    }
+    if (payload.p_device !== "Unknown") existing.device = payload.p_device;
+    existing.updated_at = `2026-08-10T12:01:0${clock++}.000Z`;
+    return Response.json([{ inserted: false, lead_id: existing.id, email: existing.email, created_at: existing.created_at, country: existing.country, device: existing.device, utm_source: existing.utm_source, utm_medium: existing.utm_medium, utm_campaign: existing.utm_campaign, referrer: existing.referrer }]);
   };
   return { rows, notifications, fetchMock };
 }
@@ -150,7 +163,7 @@ test("early-access backend hardening", async (t) => {
   await t.test("normalizes an invalid arbitrary source to unknown", async () => {
     const backend = createBackend(); globalThis.fetch = backend.fetchMock;
     await submit({ email: "unknown@company.com", early_access_consent: true, source: "invented_source" });
-    assert.equal(backend.rows.get("unknown@company.com")!.source, undefined);
+    assert.equal(backend.rows.get("unknown@company.com")!.source, "unknown");
   });
 
   await t.test("deduplicates casing and preserves CRM plus non-empty attribution", async () => {
