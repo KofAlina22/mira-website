@@ -13,3 +13,4 @@ export async function requireAdmin(request: Request, env: AdminEnv): Promise<Res
   return null;
 }
 export function dbHeaders(key: string, extra: Record<string,string> = {}) { return { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...extra }; }
+export function rpcHeaders(key: string) { return dbHeaders(key, { "Content-Profile": "api", "Accept-Profile": "api" }); }

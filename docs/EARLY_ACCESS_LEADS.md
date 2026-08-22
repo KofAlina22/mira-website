@@ -2,10 +2,10 @@
 
 ## Architecture
 
-The React modal sends consented leads to the same-origin endpoint `POST /api/early-access`. A Cloudflare Pages Function validates the request and writes to Supabase through its REST API using a server-side service-role key.
+The React modal sends consented leads to the same-origin endpoint `POST /api/early-access`. A Cloudflare Pages Function validates the request and invokes an allowlisted Supabase RPC in the exposed `api` schema using a server-side service-role key.
 
 ```text
-React modal -> Cloudflare Pages Function -> Supabase early_access_leads
+React modal -> Cloudflare Pages Function -> api.submit_early_access_lead -> public.early_access_leads
 ```
 
 The browser never receives Supabase credentials and never writes to Supabase directly.
@@ -30,7 +30,7 @@ The browser never receives Supabase credentials and never writes to Supabase dir
 - `created_at`: original server-side creation time
 - `updated_at`: last insert or repeat-signup update time
 
-Row Level Security is enabled. No public table policies are created and `anon`/`authenticated` privileges are revoked. Only the server-side service role writes records.
+Row Level Security is enabled. No public table policies are created. `anon`, `authenticated`, and `service_role` have no direct base-table privileges. The service role can use only the reviewed `api` RPC allowlist; the security-definer routine performs the bounded write.
 
 ## CTA source contract
 
@@ -68,20 +68,17 @@ EARLY_ACCESS_ALLOWED_ORIGIN=https://ai-mira.tech
 
 Never prefix the service-role key with `VITE_`. In Cloudflare Pages, add `SUPABASE_SERVICE_ROLE_KEY` as an encrypted secret under **Settings -> Variables and Secrets**. Add the URL and allowed origin as production variables. Configure Preview values separately if previews should accept submissions from a preview domain.
 
-## Apply the migration
+## Database prerequisites
 
-Apply both migrations in order:
+The historical table migrations remain the base-table origin:
 
 - `supabase/migrations/202608050001_create_early_access_leads.sql`
 - `supabase/migrations/202608060001_design_partner_crm.sql`
 
-With a linked Supabase CLI project:
-
-```sh
-supabase db push
-```
-
-Alternatively, open **Supabase Dashboard -> SQL Editor**, run both migrations in order, and confirm that `public.early_access_leads` exists with RLS enabled and no public policies.
+The controlled Data API cutover is owned by MIRA platform Alembic revision
+`d8e9f0a1b2c3`. Do not deploy this website contract until that revision and the
+`api` exposed-schema setting have been validated in staging. Do not grant direct
+`service_role` access to `public.early_access_leads` as a compatibility shortcut.
 
 ## Local development
 
@@ -118,7 +115,7 @@ Expected success body:
 {"ok":true}
 ```
 
-Repeat the request with different email casing and surrounding whitespace. The row count must remain one because `normalized_email` is unique. The endpoint atomically inserts new addresses with `ignore-duplicates`; on a conflict it updates only normalized email/consent and supplied, non-empty attribution fields. Confirm that the original `created_at`, `status`, `notes`, and other manually managed CRM fields remain unchanged while `updated_at` advances.
+Repeat the request with different email casing and surrounding whitespace. The row count must remain one because `normalized_email` is unique. The RPC atomically inserts new addresses; on a conflict it updates only normalized email/consent and supplied, non-empty attribution fields. Confirm that the original `created_at`, `status`, `notes`, and other manually managed CRM fields remain unchanged while `updated_at` advances.
 
 Also verify:
 
@@ -131,30 +128,22 @@ Also verify:
 
 ## View and filter leads
 
-Open **Supabase Dashboard -> Table Editor -> early_access_leads**. For the active opt-in pool, filter:
-
-```text
-status = new
-early_access_consent = true
-```
-
-Equivalent SQL:
-
-```sql
-select *
-from public.early_access_leads
-where status = 'new'
-  and early_access_consent = true
-order by created_at desc;
-```
+Use the protected `/admin/leads` dashboard. Filtering, pagination, and updates are
+served by `api.list_early_access_leads` and `api.update_early_access_lead` after
+server-side Supabase Auth and `ADMIN_EMAILS` authorization.
 
 ## Export leads to CSV
 
-In the Table Editor, apply the filters above and use **Export data -> CSV**. For automation later, query from a trusted server-side job with the service role; never expose the service role in browser code.
+Use **Export CSV** in the protected dashboard. The server function obtains
+deterministically ordered 1,000-row pages through
+`api.list_early_access_leads`; it rejects count changes, duplicate identities,
+gaps, later-page failures, and exports above the explicit 25,000-row safety
+limit rather than returning a silently truncated CSV. It does not query the base
+table directly.
 
 ## Design Partner CRM
 
-Apply `supabase/migrations/202608060001_design_partner_crm.sql`, then create the authorised dashboard users in Supabase Authentication. The protected dashboard is available at `/admin/leads`.
+Create the authorised dashboard users in Supabase Authentication. The protected dashboard is available at `/admin/leads`.
 
 Configure these server-side Cloudflare Pages variables/secrets:
 
@@ -180,16 +169,16 @@ Confirm the deletion before responding to the requester. Public deletion is inte
 
 ## Optional downstream provider sync
 
-Treat Supabase as the consent source of truth. A future server-side sync or scheduled Cloudflare job can select records where `status = 'new'` and `early_access_consent = true`, send them to another provider, and update `status` to `contacted`. Keep provider API keys server-side, make the sync idempotent, and record provider failures without exposing them to the browser.
+Treat Supabase as the consent source of truth. A future server-side sync requires a separately reviewed bounded RPC; do not restore direct base-table grants. Keep provider API keys server-side, make the sync idempotent, and record provider failures without exposing them to the browser.
 
 ## Deployment checklist
 
-1. Apply both Supabase migrations in order.
-2. In Cloudflare Pages, configure `SUPABASE_URL`.
-3. Add `SUPABASE_SERVICE_ROLE_KEY` as an encrypted secret.
-4. Set `EARLY_ACCESS_ALLOWED_ORIGIN` to the exact public site origin, without a trailing slash.
-5. Deploy the repository; Cloudflare Pages automatically maps `functions/api/early-access.ts` to `/api/early-access`.
-6. Configure the optional Resend and Telegram variables if notifications are required.
-7. Submit one test lead, repeat it with different casing, and verify one row and one notification set in Supabase/provider logs.
-8. Confirm the repeat signup preserved `created_at`, `status`, and `notes`, updated only supplied attribution, and advanced `updated_at`.
+1. Build and validate this website artifact against an isolated/staging database with the reviewed `api` RPCs.
+2. In Cloudflare Pages, configure `SUPABASE_URL` and add `SUPABASE_SERVICE_ROLE_KEY` as an encrypted secret.
+3. Set `EARLY_ACCESS_ALLOWED_ORIGIN` to the exact public site origin, without a trailing slash.
+4. Configure the optional Resend and Telegram variables if notifications are required.
+5. During the controlled live window, pause/queue acquisition writes, apply the reviewed platform migration, set Data API exposed schemas to exactly `api`, and activate the already-built website artifact.
+6. Submit one isolated synthetic lead, repeat it with different casing, and verify one row and one notification set in Supabase/provider logs.
+7. Confirm the repeat signup preserved `created_at`, `status`, and `notes`, updated only supplied attribution, and advanced `updated_at`.
+8. Verify admin list/update/export/statistics and Supabase Auth before resuming writes.
 9. Test invalid input and temporarily missing secrets to confirm safe error responses.

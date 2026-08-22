@@ -35,6 +35,12 @@ type LeadRecord = {
   utm_campaign: string | null; referrer: string | null;
 };
 
+type LeadRpcRecord = {
+  inserted: boolean; lead_id: string; email: string; created_at: string;
+  country: string | null; device: string; utm_source: string | null;
+  utm_medium: string | null; utm_campaign: string | null; referrer: string | null;
+};
+
 const MAX_BODY_BYTES = 8192;
 const NOTIFICATION_TIMEOUT_MS = 6500;
 const PRODUCTION_ORIGIN = "https://ai-mira.tech";
@@ -183,32 +189,30 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   const { user_agent: userAgent, ...attribution } = getAttribution(body, request);
   const country = clean(request.headers.get("CF-IPCountry"), 2);
   const device = deviceFromUserAgent(userAgent);
-  const leadPayload: Record<string, string | boolean> = {
-    email: normalizedEmail,
-    normalized_email: normalizedEmail,
-    early_access_consent: true,
+  const rpcPayload: Record<string, string | boolean | null> = {
+    p_email: normalizedEmail,
+    p_early_access_consent: true,
+    p_source: source,
+    p_locale: attribution.locale,
+    p_utm_source: attribution.utm_source,
+    p_utm_medium: attribution.utm_medium,
+    p_utm_campaign: attribution.utm_campaign,
+    p_referrer: attribution.referrer,
+    p_country: country,
+    p_device: device,
   };
 
-  // Omit unavailable attribution so a repeat signup cannot erase useful data.
-  // Columns not present here (created_at, status, notes, etc.) are never part of
-  // the conflict update and therefore retain their existing CRM values.
-  if (source !== "unknown") leadPayload.source = source;
-  if (country) leadPayload.country = country;
-  if (device !== "Unknown") leadPayload.device = device;
-  for (const [key, value] of Object.entries(attribution)) {
-    if (value) leadPayload[key] = value;
-  }
-
   try {
-    const response = await fetch(`${supabaseUrl}/rest/v1/early_access_leads?on_conflict=normalized_email`, {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/submit_early_access_lead`, {
       method: "POST",
       headers: {
         apikey: serviceRoleKey,
         Authorization: `Bearer ${serviceRoleKey}`,
         "Content-Type": "application/json",
-        Prefer: "resolution=ignore-duplicates,return=representation",
+        "Content-Profile": "api",
+        "Accept-Profile": "api",
       },
-      body: JSON.stringify(leadPayload),
+      body: JSON.stringify(rpcPayload),
     });
 
     if (!response.ok) {
@@ -216,29 +220,24 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       console.error("[MIRA] Early-access storage request failed.", development ? { supabaseStatus: response.status, supabaseResponseBody: supabaseBody } : { status: response.status });
       return json({ ok: false, code: "STORAGE_ERROR", message: "We couldn’t save your request. Please try again.", ...(development ? { debug: { reason: "SUPABASE_ERROR", status: response.status, responseBody: supabaseBody } } : {}) }, 502, allowedOrigin);
     }
-    const records = await response.json() as LeadRecord[];
-    const lead = records[0];
-    if (lead) {
-      await sendNotifications(env, lead);
-      return json({ ok: true }, 200, allowedOrigin);
+    const records = await response.json() as LeadRpcRecord[];
+    const result = records[0];
+    if (!result) {
+      console.error("[MIRA] Early-access RPC returned no result.");
+      return json({ ok: false, code: "STORAGE_ERROR", message: "We couldn’t save your request. Please try again." }, 502, allowedOrigin);
     }
-
-    const updatePayload = { ...leadPayload };
-    delete updatePayload.normalized_email;
-    const updateResponse = await fetch(`${supabaseUrl}/rest/v1/early_access_leads?normalized_email=eq.${encodeURIComponent(normalizedEmail)}`, {
-      method: "PATCH",
-      headers: {
-        apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify(updatePayload),
-    });
-    if (!updateResponse.ok) {
-      const supabaseBody = await updateResponse.text();
-      console.error("[MIRA] Early-access duplicate update failed.", development ? { supabaseStatus: updateResponse.status, supabaseResponseBody: supabaseBody } : { status: updateResponse.status });
-      return json({ ok: false, code: "STORAGE_ERROR", message: "We couldn’t save your request. Please try again.", ...(development ? { debug: { reason: "SUPABASE_ERROR", status: updateResponse.status, responseBody: supabaseBody } } : {}) }, 502, allowedOrigin);
+    if (result.inserted) {
+      await sendNotifications(env, {
+        id: result.lead_id,
+        email: result.email,
+        created_at: result.created_at,
+        country: result.country,
+        device: result.device,
+        utm_source: result.utm_source,
+        utm_medium: result.utm_medium,
+        utm_campaign: result.utm_campaign,
+        referrer: result.referrer,
+      });
     }
     return json({ ok: true }, 200, allowedOrigin);
   } catch (error) {
