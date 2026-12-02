@@ -25,7 +25,7 @@ const journey = [
     number: "02",
     label: "Intelligence",
     title: "Build the evidence layer.",
-    copy: "MIRA links each finding to quotes and timestamps instead of reducing a session to a summary.",
+    copy: "MIRA links findings to source quotes and, where available, timestamps instead of reducing a session to a summary.",
     image: executiveOverview,
     alt: "MIRA Executive Overview preview showing business signals, validation and evidence coverage",
     focus: "intelligence",

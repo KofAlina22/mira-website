@@ -4,8 +4,8 @@ import { Reveal } from "../components/ui/Reveal";
 import { openEarlyAccess } from "../components/early-access/EarlyAccessModal";
 
 const trustItems = [
-  [ShieldCheck, "Consent first", "Analysis starts only after required participant consent is confirmed."],
-  [LockKeyhole, "Controlled access", "Administrative and privileged operations use authenticated, server-side access controls."],
+  [ShieldCheck, "Consent first", "Clients upload recordings only with participants’ consent. Recording inside MIRA requires consent before capture."],
+  [LockKeyhole, "Controlled access", "Administrative and privileged operations are designed around authenticated, server-side access controls."],
   [Database, "Data minimisation", "MIRA collects only the information needed for the current early-access and product workflow."],
   [Eye, "Honest claims", "Public claims stay within the product’s actual capabilities and security posture."],
 ] as const;
@@ -13,7 +13,7 @@ const trustItems = [
 const faqItems: { question: string; answer: ReactNode }[] = [
   { question: "How does MIRA connect learning to business outcomes?", answer: "Today MIRA analyses consented session recordings and shows what was understood, what stayed unclear and what needs reinforcement. Linking findings to business outcomes is in development; in a first pilot, outcome data such as deal stages can be shared by the client as an export. MIRA does not treat correlation as causality." },
   { question: "How is MIRA different from an LMS or conversation-intelligence tool?", answer: "MIRA is not intended to replace your learning or business stack. It adds an intelligence and evidence layer that connects what happened during learning with what happened afterwards." },
-  { question: "What evidence does MIRA actually provide?", answer: "Each finding is linked to quotes and timestamps in the source recording, so teams can inspect the basis for it. When the data is not sufficient, MIRA says so instead of guessing." },
+  { question: "What evidence does MIRA actually provide?", answer: "Findings are linked to source quotes and, where available, timestamps, so teams can inspect the basis for them. MIRA is designed to report insufficient evidence instead of guessing." },
   { question: "Can MIRA show whether training changed performance?", answer: "Not end to end yet. The private MVP shows what landed in a session. Comparing later sessions and business signals is in development, and MIRA will not claim automatic causation." },
   { question: "Does MIRA evaluate individual employees?", answer: "A report can describe what a specific participant understood or missed in a session. MIRA does not rate or rank people, is not intended for hiring or other HR decisions, and does not use emotion recognition or biometrics." },
   { question: "How does MIRA fit into our existing stack?", answer: "The current early-access workflow starts with direct upload. Connectors to meeting, learning and business platforms are part of the product direction, allowing MIRA to complement the systems teams already use." },

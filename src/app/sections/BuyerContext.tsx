@@ -11,15 +11,15 @@ const content = {
     eyebrow: "Learning & Development",
     headline: "Prove what your programmes actually changed.",
     lead: "Learning completion is not enough. Training happened. But what actually landed?",
-    points: ["What was understood", "What remained unclear", "What needs reinforcement", "Quotes and timestamps behind every finding"],
-    closing: "Understanding, grey zones and reinforcement needs from each session — linked to the moments they came from.",
+    points: ["What was understood", "What remained unclear", "What needs reinforcement", "Source quotes behind the findings"],
+    closing: "Understanding, grey zones and reinforcement needs from each session — linked to source quotes and, where available, timestamps.",
   },
   rev: {
     eyebrow: "Sales & Revenue",
     headline: "See what your sales training actually landed.",
     lead: "Sales teams invest in training, coaching and enablement. MIRA starts with the session itself: what the team understood, what stayed unclear and what needs reinforcement.",
     points: ["What was understood in a training or coaching session", "What remained unclear", "What needs reinforcement before the next session", "Where evidence can sharpen coaching priorities"],
-    closing: "Today MIRA analyses uploaded recordings made with participant consent. Analysis of customer calls and links to deal outcomes are in development.",
+    closing: "Today MIRA analyses uploaded session recordings; clients upload them only with participants’ consent. Analysis of customer calls and links to deal outcomes are in development.",
   },
 } as const;
 
