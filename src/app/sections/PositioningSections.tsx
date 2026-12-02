@@ -73,11 +73,6 @@ export function OrganizationCTA() {
   return <Reveal className="section organization-cta"><div><p className="eyebrow">Across your organization</p><strong>See what MIRA could reveal across your organization.</strong></div><div><a className="button button--primary" href="#early-access" onClick={(event)=>{event.preventDefault();openEarlyAccess("organization_cta_design_partner",event.currentTarget)}}>Request a design-partner conversation <ArrowRight size={14}/></a></div></Reveal>;
 }
 
-export function EnterpriseUseCases() {
-  const sales = ["Which sales skills are actually used?","Which coaching improves execution?","Which behaviours correlate with higher win rates?","Which objections are still missed?"];
-  return <section className="v3-use-cases" id="use-cases"><div className="section v3-use-grid"><Reveal className="v3-use-card v3-use-card--sales"><p className="eyebrow">Sales performance intelligence</p><h2>Know what changes in the field.</h2><div>{sales.map(item=><p key={item}><ArrowRight size={14}/>{item}</p>)}</div><span>Training data + real execution + business outcomes</span></Reveal><Reveal className="v3-use-card v3-use-card--learning" delay={80}><p className="eyebrow">Learning performance intelligence</p><h2>Completion is the beginning, not the result.</h2><div className="v3-learning-chain">{["Understanding","Retention","Skill application","Business performance"].map((item,index)=><span key={item}><b>{item}</b>{index<3&&<ArrowRight size={13}/>}</span>)}</div><p>Measure whether knowledge survives, appears in work, and changes outcomes.</p></Reveal></div></section>;
-}
-
 export function PersonalIntelligence() {
   return <section className="section v3-personal"><Reveal className="v3-personal__card"><div><p className="eyebrow">Future direction</p><h2>Personal Intelligence</h2><p>A private AI workspace for people who want to understand how they learn, communicate and perform.</p><span className="v3-coming"><Sparkles size={13}/> In development</span></div><div className="v3-personal__uses">{["Personal learning","Interview preparation","Leadership development","Communication improvement","Negotiation practice","Public speaking","Career growth"].map(item=><span key={item}>{item}</span>)}</div></Reveal></section>;
 }

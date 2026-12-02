@@ -27,7 +27,7 @@ export function SiteHeader() {
           <button className="menu-button" type="button" aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
         </div>
       </div>
-      {open && <nav id="mobile-menu" className="mobile-nav" aria-label="Mobile navigation">{navigation.map((item) => <a key={item.href} href={`/${item.href}`} onClick={() => setOpen(false)}>{item.label}</a>)}<a className="button button--primary" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("mobile_header", event.currentTarget); }}>Try MIRA</a></nav>}
+      {open && <nav id="mobile-menu" className="mobile-nav" aria-label="Mobile navigation">{navigation.map((item) => <a key={item.href} href={`/${item.href}`} onClick={() => setOpen(false)}>{item.label}</a>)}<a className="button button--primary" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("mobile_header", event.currentTarget); }}>Become a design partner</a></nav>}
     </header>
   );
 }
