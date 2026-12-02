@@ -7,18 +7,18 @@ const trustItems = [
   [ShieldCheck, "Consent first", "Analysis starts only after required participant consent is confirmed."],
   [LockKeyhole, "Controlled access", "Administrative and privileged operations use authenticated, server-side access controls."],
   [Database, "Data minimisation", "MIRA collects only the information needed for the current early-access and product workflow."],
-  [Eye, "Transparent architecture", "Current providers are disclosed, and public claims stay within the product’s actual security posture."],
+  [Eye, "Honest claims", "Public claims stay within the product’s actual capabilities and security posture."],
 ] as const;
 
 const faqItems: { question: string; answer: ReactNode }[] = [
-  { question: "How does MIRA connect learning to business outcomes?", answer: "MIRA links evidence from learning sessions with subsequent execution and business signals, helping teams see what appears to transfer into real work and where gaps remain — without treating correlation as guaranteed causality." },
+  { question: "How does MIRA connect learning to business outcomes?", answer: "Today MIRA analyses consented session recordings and shows what was understood, what stayed unclear and what needs reinforcement. Linking findings to business outcomes is in development; in a first pilot, outcome data such as deal stages can be shared by the client as an export. MIRA does not treat correlation as causality." },
   { question: "How is MIRA different from an LMS or conversation-intelligence tool?", answer: "MIRA is not intended to replace your learning or business stack. It adds an intelligence and evidence layer that connects what happened during learning with what happened afterwards." },
-  { question: "What evidence does MIRA actually provide?", answer: "MIRA works at session, topic and group level. Findings are linked back to evidence in the source material where available, so teams can inspect the basis for an insight." },
-  { question: "Can MIRA show whether training changed performance?", answer: "MIRA is designed to connect learning evidence with later execution and business signals, helping teams evaluate whether expected changes appear in practice rather than claiming automatic or definitive causation." },
-  { question: "Does MIRA evaluate individual employees?", answer: "MIRA’s public product direction is not individual employee scoring or psychological profiling. The focus is session-, topic- and group-level evidence." },
+  { question: "What evidence does MIRA actually provide?", answer: "Each finding is linked to quotes and timestamps in the source recording, so teams can inspect the basis for it. When the data is not sufficient, MIRA says so instead of guessing." },
+  { question: "Can MIRA show whether training changed performance?", answer: "Not end to end yet. The private MVP shows what landed in a session. Comparing later sessions and business signals is in development, and MIRA will not claim automatic causation." },
+  { question: "Does MIRA evaluate individual employees?", answer: "A report can describe what a specific participant understood or missed in a session. MIRA does not rate or rank people, is not intended for hiring or other HR decisions, and does not use emotion recognition or biometrics." },
   { question: "How does MIRA fit into our existing stack?", answer: "The current early-access workflow starts with direct upload. Connectors to meeting, learning and business platforms are part of the product direction, allowing MIRA to complement the systems teams already use." },
-  { question: "How is our data protected?", answer: <>MIRA is designed around consent, data minimisation, controlled server-side privileged access and transparent architecture. Read the <a href="/security">Security overview</a> and <a href="/privacy">Privacy notice</a>.</> },
-  { question: "How can my team get early access?", answer: <>MIRA is being prepared for early access. Teams can submit the shared <button className="v3-faq__action" type="button" onClick={(event)=>openEarlyAccess("faq",event.currentTarget)}>Try MIRA</button> form and the team will follow up when access is available.</> },
+  { question: "How is our data protected?", answer: <>MIRA is designed around consent, data minimisation and controlled server-side privileged access. Read the <a href="/security">Security overview</a> and <a href="/privacy">Privacy notice</a>.</> },
+  { question: "How can my team work with MIRA?", answer: <>MIRA is in private MVP, and we are looking for 3–5 design partners. <button className="v3-faq__action" type="button" onClick={(event)=>openEarlyAccess("faq",event.currentTarget)}>Request a design-partner conversation</button> and we will reply by email.</> },
 ];
 
 export function TrustAndSecurity() {

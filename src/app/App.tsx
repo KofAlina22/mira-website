@@ -48,7 +48,7 @@ export default function App() {
         <FinalCTA />
       </main>
       <SiteFooter />
-      <a className="mobile-sticky-cta" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("mobile_sticky", event.currentTarget); }}>Try MIRA</a>
+      <a className="mobile-sticky-cta" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("mobile_sticky", event.currentTarget); }}>Become a design partner</a>
       <EarlyAccessModal />
       <DashboardLightbox />
     </div>
