@@ -159,9 +159,9 @@ export function EarlyAccessModal() {
 
   const content = step === "email" ? (
     <>
-      <p className="early-access-eyebrow">Early access</p>
-      <h2 id="early-access-title">Be among the first to try MIRA.</h2>
-      <p id="early-access-description">Enter your work email and we’ll let you know when early access becomes available.</p>
+      <p className="early-access-eyebrow">Design partners</p>
+      <h2 id="early-access-title">Request a design-partner conversation.</h2>
+      <p id="early-access-description">MIRA is in private MVP. We are looking for 3–5 design partners. Leave your work email and we will reply to arrange a conversation.</p>
       <form onSubmit={submitEmail} noValidate>
         <input className="early-access-honeypot" type="text" name="company_website" value={companyWebsite} onChange={(event)=>setCompanyWebsite(event.target.value)} tabIndex={-1} aria-hidden="true" autoComplete="off"/>
         <label htmlFor="early-access-email">Work email</label>
@@ -172,17 +172,17 @@ export function EarlyAccessModal() {
     </>
   ) : step === "consent" ? (
     <>
-      <p className="early-access-eyebrow">MIRA early access</p>
-      <h2 id="early-access-title">MIRA is currently in development.</h2>
-      <p id="early-access-description">Would you like us to notify you when the product is ready for early access?</p>
+      <p className="early-access-eyebrow">Design-partner conversation</p>
+      <h2 id="early-access-title">May we contact you by email?</h2>
+      <p id="early-access-description">We will use your work email only to arrange this conversation.</p>
       {storageError && <span className="early-access-error" role="alert">{storageError}</span>}
-      <div className="early-access-actions"><button className="button button--primary" type="button" disabled={saving} onClick={confirmConsent}>{saving ? "Connecting…" : "Yes, notify me"}</button><button className="button button--secondary" type="button" disabled={saving} onClick={() => setStep("declined")}>Not now</button></div>
+      <div className="early-access-actions"><button className="button button--primary" type="button" disabled={saving} onClick={confirmConsent}>{saving ? "Connecting…" : "Yes, contact me"}</button><button className="button button--secondary" type="button" disabled={saving} onClick={() => setStep("declined")}>Not now</button></div>
     </>
   ) : step === "success" ? (
-    <><span className="early-access-state-icon"><Check size={20}/></span><h2 id="early-access-title">We received your request.</h2><p id="early-access-description">MIRA is preparing early access. Our team will contact you about access when it is ready.</p><div className="early-access-actions"><button className="button button--primary" type="button" onClick={close}>Done</button></div></>
+    <><span className="early-access-state-icon"><Check size={20}/></span><h2 id="early-access-title">We received your request.</h2><p id="early-access-description">We will reply by email to arrange a time.</p><div className="early-access-actions"><button className="button button--primary" type="button" onClick={close}>Done</button></div></>
   ) : (
-    <><h2 id="early-access-title">No problem.</h2><p id="early-access-description">You can join the early-access list at any time.</p><div className="early-access-actions"><button className="button button--primary" type="button" onClick={close}>Close</button></div></>
+    <><h2 id="early-access-title">No problem.</h2><p id="early-access-description">You can request a conversation at any time.</p><div className="early-access-actions"><button className="button button--primary" type="button" onClick={close}>Close</button></div></>
   );
 
-  return <div className="early-access-backdrop" onMouseDown={(event) => event.target === event.currentTarget && close()}><div ref={dialogRef} className="early-access-dialog" role="dialog" aria-modal="true" aria-labelledby="early-access-title" aria-describedby="early-access-description" onKeyDown={handleDialogKeyDown}><button className="early-access-close" type="button" aria-label="Close early-access dialog" onClick={close}><X size={18}/></button>{content}</div></div>;
+  return <div className="early-access-backdrop" onMouseDown={(event) => event.target === event.currentTarget && close()}><div ref={dialogRef} className="early-access-dialog" role="dialog" aria-modal="true" aria-labelledby="early-access-title" aria-describedby="early-access-description" onKeyDown={handleDialogKeyDown}><button className="early-access-close" type="button" aria-label="Close dialog" onClick={close}><X size={18}/></button>{content}</div></div>;
 }

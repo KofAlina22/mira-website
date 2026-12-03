@@ -11,15 +11,15 @@ const content = {
     eyebrow: "Learning & Development",
     headline: "Prove what your programmes actually changed.",
     lead: "Learning completion is not enough. Training happened. But what actually landed?",
-    points: ["What was understood", "What remained unclear", "What needs reinforcement", "Whether learning transferred into later sessions or work contexts"],
-    closing: "Session-level understanding, grey zones, reinforcement and learning transfer — linked to evidence.",
+    points: ["What was understood", "What remained unclear", "What needs reinforcement", "Source quotes behind the findings"],
+    closing: "Understanding, grey zones and reinforcement needs from each session — linked to source quotes and, where available, timestamps.",
   },
   rev: {
     eyebrow: "Sales & Revenue",
-    headline: "See whether the training reached the call.",
-    lead: "Sales teams invest in training, coaching and enablement. The missing question is whether the trained skill appears when the customer conversation actually happens.",
-    points: ["Where trained skills appear in customer conversations", "Where skill transfer breaks", "Which execution gaps need attention", "Where evidence can sharpen coaching priorities"],
-    closing: "Gong tells you what was said on the call. MIRA tells you what made it from the training into the call — and where the skill transfer broke.",
+    headline: "See what your sales training actually landed.",
+    lead: "Sales teams invest in training, coaching and enablement. MIRA starts with the session itself: what the team understood, what stayed unclear and what needs reinforcement.",
+    points: ["What was understood in a training or coaching session", "What remained unclear", "What needs reinforcement before the next session", "Where evidence can sharpen coaching priorities"],
+    closing: "Today MIRA analyses uploaded session recordings; clients upload them only with participants’ consent. Analysis of customer calls and links to deal outcomes are in development.",
   },
 } as const;
 

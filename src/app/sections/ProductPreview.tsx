@@ -8,7 +8,7 @@ import { Reveal } from "../components/ui/Reveal";
 const annotations = [
   ["01", "Signal", "MIRA identifies what changed."],
   ["02", "Evidence", "Conclusions stay connected to supporting evidence."],
-  ["03", "Decision", "See what appears ready for action — and what still needs validation."],
+  ["03", "Decision", "See what is supported by evidence — and where data is insufficient."],
 ];
 
 const journey = [
@@ -25,7 +25,7 @@ const journey = [
     number: "02",
     label: "Intelligence",
     title: "Build the evidence layer.",
-    copy: "MIRA is being built to connect signals, validation and supporting evidence instead of reducing a session to a summary.",
+    copy: "MIRA links findings to source quotes and, where available, timestamps instead of reducing a session to a summary.",
     image: executiveOverview,
     alt: "MIRA Executive Overview preview showing business signals, validation and evidence coverage",
     focus: "intelligence",
@@ -34,7 +34,7 @@ const journey = [
     number: "03",
     label: "Decision",
     title: "See what is ready for review.",
-    copy: "Leaders can see what is validated, what still needs review, and where attention may be required.",
+    copy: "Leaders see which findings are backed by evidence and where MIRA reports insufficient data.",
     image: executiveOverview,
     alt: "MIRA Executive Overview preview showing decision readiness, risks and milestones",
     focus: "decision",
@@ -51,7 +51,7 @@ export function ProductPreview() {
           <div>
             <p className="eyebrow">Product preview</p>
             <h2>See what MIRA is being built to deliver.</h2>
-            <p>From recorded sessions to evidence-linked signals, validation and decision-ready views.</p>
+            <p>From recorded sessions to evidence-linked findings and decision-ready views.</p>
           </div>
           <span className="product-preview__stage">Private MVP · Preview workspace</span>
         </Reveal>
@@ -108,7 +108,7 @@ export function ProductPreview() {
             <span>We’re working toward end-to-end validation of the intelligence layer on real learning and business workflows.</span>
           </div>
           <a className="button button--primary" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("product_preview", event.currentTarget); }}>
-            Join early access <ArrowRight size={14} />
+            Request a design-partner conversation <ArrowRight size={14} />
           </a>
         </Reveal>
       </div>

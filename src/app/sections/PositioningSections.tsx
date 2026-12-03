@@ -5,7 +5,7 @@ import { openEarlyAccess } from "../components/early-access/EarlyAccessModal";
 import type { ActiveEarlyAccessSource } from "../../shared/earlyAccessSources";
 
 export function CoreIdea() {
-  return <section className="v3-thesis"><Reveal className="section v3-thesis__inner"><p><span>Training teaches.</span> <span>Performance proves.</span></p><strong>MIRA measures the difference.</strong></Reveal></section>;
+  return <section className="v3-thesis"><Reveal className="section v3-thesis__inner"><p><span>Training teaches.</span> <span>Performance proves.</span></p><strong>MIRA shows what landed.</strong></Reveal></section>;
 }
 
 const evidence = [
@@ -53,15 +53,15 @@ const chain = [
 ] as const;
 
 export function PerformanceGap() {
-  return <section className="v3-performance" id="platform"><div className="section"><Reveal className="v3-section-heading v3-section-heading--light"><p className="eyebrow">The performance gap</p><h2>The missing link between learning and results.</h2><p>Most systems stop when training ends. MIRA begins where learning platforms stop.</p></Reveal><div className="v3-chain">{chain.map(([Icon,title,text],index)=><Reveal className={`v3-chain__step ${index>1?"is-highlighted":""}`} key={title} delay={index*60}><span><Icon size={19}/></span><div><b>{title}</b><small>{text}</small></div>{index<chain.length-1&&<ArrowDown className="v3-chain__arrow" size={16}/>}</Reveal>)}</div><Reveal className="v3-performance__statement"><span>Most companies measure</span><b>Training</b><i/><span>MIRA connects</span><b>Skill execution</b><span>to</span><b>Business performance</b></Reveal></div></section>;
+  return <section className="v3-performance" id="platform"><div className="section"><Reveal className="v3-section-heading v3-section-heading--light"><p className="eyebrow">The performance gap</p><h2>The missing link between learning and results.</h2><p>Most systems stop when training ends. MIRA begins where learning platforms stop.</p></Reveal><div className="v3-chain">{chain.map(([Icon,title,text],index)=><Reveal className={`v3-chain__step ${index>1?"is-highlighted":""}`} key={title} delay={index*60}><span><Icon size={19}/></span><div><b>{title}</b><small>{text}</small></div>{index<chain.length-1&&<ArrowDown className="v3-chain__arrow" size={16}/>}</Reveal>)}</div><Reveal className="v3-performance__statement"><span>Most companies measure</span><b>Training</b><i/><span>MIRA starts with</span><b>What landed</b><span>Next, in development:</span><b>Business performance</b></Reveal></div></section>;
 }
 
 const audiences = [
   [GraduationCap,"Learning & Development","Prove whether learning transfers into work."],
   [Presentation,"Sales Enablement","See which trained skills appear in customer conversations."],
-  [ChartNoAxesCombined,"Revenue Teams","Connect execution patterns with commercial outcomes."],
+  [ChartNoAxesCombined,"Revenue Teams","See which trained topics still need reinforcement. Links to deal outcomes are in development."],
   [Users,"HR & People","Understand capability beyond completion data."],
-  [Headphones,"Customer Success","Measure behaviors that improve customer outcomes."],
+  [Headphones,"Customer Success","See what onboarding and enablement sessions actually landed."],
   [BriefcaseBusiness,"Leadership","Make workforce investments with evidence."],
 ] as const;
 
@@ -70,12 +70,7 @@ export function Audiences() {
 }
 
 export function OrganizationCTA() {
-  return <Reveal className="section organization-cta"><div><p className="eyebrow">Across your organization</p><strong>See what MIRA could reveal across your organization.</strong></div><div><a className="button button--primary" href="#early-access" onClick={(event)=>{event.preventDefault();openEarlyAccess("organization_cta",event.currentTarget)}}>Try MIRA <ArrowRight size={14}/></a><DesignPartnerCTA source="organization_cta_design_partner"/></div></Reveal>;
-}
-
-export function EnterpriseUseCases() {
-  const sales = ["Which sales skills are actually used?","Which coaching improves execution?","Which behaviours correlate with higher win rates?","Which objections are still missed?"];
-  return <section className="v3-use-cases" id="use-cases"><div className="section v3-use-grid"><Reveal className="v3-use-card v3-use-card--sales"><p className="eyebrow">Sales performance intelligence</p><h2>Know what changes in the field.</h2><div>{sales.map(item=><p key={item}><ArrowRight size={14}/>{item}</p>)}</div><span>Training data + real execution + business outcomes</span></Reveal><Reveal className="v3-use-card v3-use-card--learning" delay={80}><p className="eyebrow">Learning performance intelligence</p><h2>Completion is the beginning, not the result.</h2><div className="v3-learning-chain">{["Understanding","Retention","Skill application","Business performance"].map((item,index)=><span key={item}><b>{item}</b>{index<3&&<ArrowRight size={13}/>}</span>)}</div><p>Measure whether knowledge survives, appears in work, and changes outcomes.</p></Reveal></div></section>;
+  return <Reveal className="section organization-cta"><div><p className="eyebrow">Across your organization</p><strong>See what MIRA could reveal across your organization.</strong></div><div><a className="button button--primary" href="#early-access" onClick={(event)=>{event.preventDefault();openEarlyAccess("organization_cta_design_partner",event.currentTarget)}}>Request a design-partner conversation <ArrowRight size={14}/></a></div></Reveal>;
 }
 
 export function PersonalIntelligence() {

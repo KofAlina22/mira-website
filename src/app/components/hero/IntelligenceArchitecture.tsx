@@ -92,7 +92,7 @@ export function IntelligenceArchitecture() {
               <Network size={18} />
             </span>
             <strong>CRM &amp; Business Data</strong>
-            <small>CRM · HRIS · Performance</small>
+            <small>Planned · CRM · HRIS</small>
           </article>
         </div>
 
@@ -130,24 +130,24 @@ export function IntelligenceArchitecture() {
               <path d="m2.5 18.5 3.5 3.5 3.5-3.5" />
             </svg>
             <Network size={17} aria-hidden="true" />
-            <b>Multi-LLM Orchestration</b>
-            <span>Route · Retrieve · Validate · Govern</span>
+            <b>Evidence linking</b>
+            <span>Quotes · Timestamps · “Insufficient data”</span>
           </div>
         </div>
 
         <div className="hero-intelligence__side hero-intelligence__outputs">
-          <p className="hero-intelligence__mobile-heading">Business outcomes</p>
+          <p className="hero-intelligence__mobile-heading">Outputs</p>
           <article className="hero-intelligence__group">
             <span className="hero-intelligence__output-icon" aria-hidden="true"><GraduationCap size={18} /></span>
-            <div><strong>L&amp;D &amp; HR</strong><small>Learning impact · Programs · Workforce skills</small></div>
+            <div><strong>L&amp;D &amp; HR</strong><small>Understanding · Grey zones · Reinforcement</small></div>
           </article>
           <article className="hero-intelligence__group">
             <span className="hero-intelligence__output-icon" aria-hidden="true"><BarChart3 size={18} /></span>
-            <div><strong>Sales Leader &amp; CRO</strong><small>Performance · Pipeline · Revenue impact</small></div>
+            <div><strong>Sales Leader &amp; CRO</strong><small>Skill gaps · Coaching focus</small></div>
           </article>
           <article className="hero-intelligence__group">
             <span className="hero-intelligence__output-icon" aria-hidden="true"><Building2 size={18} /></span>
-            <div><strong>Executives</strong><small>Decision intelligence · Business outcomes</small></div>
+            <div><strong>Executives</strong><small>Programme evidence · Next steps</small></div>
           </article>
         </div>
       </div>
