@@ -39,7 +39,7 @@ export function CoreHero() {
         <div className="c-hero__copy">
           <p className="c-eyebrow">For sales enablement and L&amp;D</p>
           <h1>Training<br />happened.<br /><span>What landed?</span></h1>
-          <p className="c-lead">MIRA analyses a recorded session and shows what was understood, what stayed unclear and what needs reinforcement — linked to source quotes and, where available, timestamps.</p>
+          <p className="c-lead">MIRA is designed to show which trained skills were applied in a recorded session, which were not, and where the data is insufficient to say — linked to source quotes and, where available, timestamps.</p>
           <div className="c-actions">
             <a className="c-btn c-btn--primary" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("hero", event.currentTarget); }}>Become a design partner</a>
             <a className="c-btn c-btn--link" href="#how">See how it works <ArrowRight size={16} aria-hidden="true" /></a>
@@ -69,7 +69,7 @@ export function CoreProblem() {
 }
 
 const steps = [
-  ["Share a recording", "Upload an approved session recording. Every participant consents before analysis."],
+  ["Share a recording", "Upload an approved session recording. Every participant must consent before analysis."],
   ["The MIRA core analyses it", "MIRA is designed to show which trained skills were applied, which were not — and where the data is insufficient to say."],
   ["Get an evidence-linked report", "Each finding links to source quotes and, where available, timestamps, so your team can check it."],
 ] as const;
@@ -154,7 +154,7 @@ export function TeamCTA() {
         </Reveal>
         <Reveal className="c-final" delay={60}>
           <h3>Talk to us about a design partnership.</h3>
-          <p>Leave your work email. We reply by email within 2 business days (US Eastern).</p>
+          <p>Leave your work email. We reply by email.</p>
           <a className="c-btn c-btn--primary" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("final_cta_design_partner", event.currentTarget); }}>Request a conversation</a>
         </Reveal>
       </div>
