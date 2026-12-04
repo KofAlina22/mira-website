@@ -9,17 +9,17 @@ const roles: BuyerRole[] = ["ld", "rev"];
 const content = {
   ld: {
     eyebrow: "Learning & Development",
-    headline: "Prove what your programmes actually changed.",
+    headline: "See what your programmes actually landed.",
     lead: "Learning completion is not enough. Training happened. But what actually landed?",
-    points: ["What was understood", "What remained unclear", "What needs reinforcement", "Source quotes behind the findings"],
-    closing: "Understanding, grey zones and reinforcement needs from each session — linked to source quotes and, where available, timestamps.",
+    points: ["Which trained skills were applied", "Which were not applied", "Where the data is insufficient to say", "Source quotes behind each finding"],
+    closing: "Every finding is designed to link to source quotes and, where available, timestamps. Where the recording does not support a conclusion, MIRA is designed to say so.",
   },
   rev: {
     eyebrow: "Sales & Revenue",
     headline: "See what your sales training actually landed.",
-    lead: "Sales teams invest in training, coaching and enablement. MIRA starts with the session itself: what the team understood, what stayed unclear and what needs reinforcement.",
-    points: ["What was understood in a training or coaching session", "What remained unclear", "What needs reinforcement before the next session", "Where evidence can sharpen coaching priorities"],
-    closing: "Today MIRA analyses uploaded session recordings; clients upload them only with participants’ consent. Analysis of customer calls and links to deal outcomes are in development.",
+    lead: "Sales teams invest in training, coaching and enablement. MIRA starts with the session itself: it is designed to show which trained skills were applied, which were not, and where the data is insufficient to say.",
+    points: ["Skills applied in a training or coaching session", "Skills not applied", "Where the data is insufficient to say", "Where evidence can sharpen coaching priorities"],
+    closing: "MIRA is designed to analyse uploaded session recordings, shared only with participants’ consent. Analysis of customer calls and links to deal outcomes are in development.",
   },
 } as const;
 
@@ -50,5 +50,5 @@ export function BuyerContext() {
     selectRole(nextRole);
     document.getElementById(`buyer-role-${nextRole}`)?.focus();
   };
-  return <section className="buyer-context" id="buyer-context"><div className="section buyer-context__inner"><Reveal className="buyer-context__intro"><div><p className="eyebrow">Choose your context</p><h2>One intelligence layer. Two enterprise questions.</h2></div><div className="buyer-toggle" role="radiogroup" aria-label="Buyer context" onKeyDown={handleKeyDown}>{roles.map((item)=><button id={`buyer-role-${item}`} key={item} type="button" role="radio" aria-checked={role===item} tabIndex={role===item?0:-1} className={role===item?"is-selected":""} onClick={()=>selectRole(item)}>{item==="ld"?"Learning & Development":"Sales & Revenue"}</button>)}</div></Reveal><Reveal key={role} className="buyer-context__panel" delay={40}><div><p className="eyebrow">{selected.eyebrow}</p><h3>{selected.headline}</h3><p className="buyer-context__lead">{selected.lead}</p></div><div className="buyer-context__details"><ul>{selected.points.map((point)=><li key={point}><CheckCircle2 size={16}/><span>{point}</span></li>)}</ul><p>{selected.closing}</p></div></Reveal></div></section>;
+  return <section className="buyer-context" id="buyer-context"><div className="section buyer-context__inner"><Reveal className="buyer-context__intro"><div><p className="eyebrow">Choose your context</p><h2>One intelligence layer. Two enterprise questions.</h2><p className="buyer-context__scope">Sales is our first market, not the limit of the product.</p></div><div className="buyer-toggle" role="radiogroup" aria-label="Buyer context" onKeyDown={handleKeyDown}>{roles.map((item)=><button id={`buyer-role-${item}`} key={item} type="button" role="radio" aria-checked={role===item} tabIndex={role===item?0:-1} className={role===item?"is-selected":""} onClick={()=>selectRole(item)}>{item==="ld"?"Learning & Development":"Sales & Revenue"}</button>)}</div></Reveal><Reveal key={role} className="buyer-context__panel" delay={40}><div><p className="eyebrow">{selected.eyebrow}</p><h3>{selected.headline}</h3><p className="buyer-context__lead">{selected.lead}</p></div><div className="buyer-context__details"><ul>{selected.points.map((point)=><li key={point}><CheckCircle2 size={16}/><span>{point}</span></li>)}</ul><p>{selected.closing}</p></div></Reveal></div></section>;
 }

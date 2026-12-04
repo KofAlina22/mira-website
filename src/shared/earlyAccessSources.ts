@@ -8,11 +8,7 @@ export const ACTIVE_EARLY_ACCESS_SOURCES = [
   "header",
   "mobile_header",
   "hero",
-  "product_preview",
-  "comparison",
-  "organization_cta",
   "organization_cta_design_partner",
-  "final_cta",
   "final_cta_design_partner",
   "faq",
   "mobile_sticky",
@@ -26,6 +22,10 @@ export const ACTIVE_EARLY_ACCESS_SOURCES = [
 export const DEPRECATED_EARLY_ACCESS_SOURCES = [
   "report_copy",
   "report_preview",
+  "product_preview",
+  "comparison",
+  "organization_cta",
+  "final_cta",
 ] as const;
 
 export const ACCEPTED_EARLY_ACCESS_SOURCES = [
