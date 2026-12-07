@@ -1,9 +1,8 @@
 export const navigation = [
-  { label: "Platform", href: "#platform" },
-  { label: "Evidence", href: "#evidence" },
-  { label: "Product", href: "#product" },
-  { label: "Teams", href: "#teams" },
-  { label: "Use cases", href: "#buyer-context" },
+  { label: "How it works", href: "#how" },
+  { label: "Sample report", href: "#report" },
+  { label: "Pilot", href: "#pilot" },
+  { label: "FAQ", href: "#faq" },
 ];
 
 export const metrics = [
