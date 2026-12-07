@@ -112,7 +112,7 @@ export function SampleReport() {
 }
 
 const terms = [
-  ["Who it’s for", "Sales and enablement leaders with 50+ sellers — our first market — and L&D teams running sales or communication training."],
+  ["Who it’s for", "Sales and enablement leaders with 50+ sellers — our first market — and L&D teams that need proof their training landed."],
   ["Set-up", "Up to 2 weeks."],
   ["Measurement", "60 days."],
   ["CRM", "An export of deal stages — no integration needed."],
