@@ -165,3 +165,17 @@ body{font-family:Geist,Inter,system-ui,sans-serif;background:var(--c-bg);color:v
 .core-ui .buyer-context .section,.core-ui .v3-trust .section,.core-ui .v3-faq .section{width:min(1200px,calc(100% - 48px));max-width:none;margin:0 auto}
 .core-ui .buyer-context,.core-ui .buyer-context *{background-image:none}
 @media(max-width:760px){.core-ui .buyer-context .section,.core-ui .v3-trust .section,.core-ui .v3-faq .section{width:calc(100% - 40px)}}
+
+/* trust pages (/security, /privacy, /terms) */
+.core-ui .trust-page{width:min(1200px,calc(100% - 48px));padding:112px 0}
+.core-ui .trust-page>header{max-width:none;padding-bottom:56px;border-bottom:1px solid var(--c-line)}
+.core-ui .trust-page h1{max-width:900px;font-size:72px;font-weight:600;line-height:1;letter-spacing:-.05em;color:var(--c-ink)}
+.core-ui .trust-page>header>p:last-child{max-width:640px;font-size:18px;line-height:1.6;color:var(--c-mute)}
+.core-ui .trust-page__sections section{grid-template-columns:minmax(0,320px) minmax(0,680px);gap:72px;padding:40px 0;border-color:var(--c-line)}
+.core-ui .trust-page__sections h2{font-size:20px;font-weight:600;letter-spacing:-.02em;color:var(--c-ink)}
+.core-ui .trust-page__sections p,.core-ui .trust-page__sections li{font-size:16px;line-height:1.7;color:var(--c-ink2)}
+.core-ui .trust-page a{color:var(--c-ink);text-decoration-color:var(--c-violet)}
+.core-ui .trust-page aside{max-width:1072px;border:1px solid var(--c-line);border-left:2px solid var(--c-violet);border-radius:12px;background:#fff}
+.core-ui .trust-page aside strong{font-family:var(--c-mono);font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--c-violet)}
+.core-ui .trust-page aside p{font-size:15px;color:var(--c-ink2)}
+@media(max-width:760px){.core-ui .trust-page{width:calc(100% - 40px);padding:64px 0 96px}.core-ui .trust-page h1{font-size:44px}.core-ui .trust-page>header>p:last-child{font-size:17px}.core-ui .trust-page__sections section{grid-template-columns:1fr;gap:12px;padding:28px 0}}
