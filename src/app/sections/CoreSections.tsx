@@ -17,7 +17,6 @@ const PARTICLES = [ORBITS[0], ORBITS[2], ORBITS[3], ORBITS[5]];
 function Core() {
   return (
     <div className="c-stage" role="img" aria-label="MIRA core: a recorded session goes in, evidence-linked findings come out">
-      <div className="c-ring" aria-hidden="true" />
       <div className="c-core" aria-hidden="true">
         <img className="c-orb" src={coreImage} srcSet={`${coreImageSmall} 640w, ${coreImage} 1100w`} sizes="(max-width: 760px) 520px, 860px" alt="" width="1100" height="1100" fetchPriority="high" decoding="async" />
         <svg className="c-proc" viewBox="0 0 100 100">
@@ -25,9 +24,6 @@ function Core() {
           <g className="c-particles">{PARTICLES.map((d) => <path key={d} d={d} />)}</g>
         </svg>
       </div>
-      <span className="c-tag c-tag--in" aria-hidden="true">Recorded session</span>
-      <span className="c-tag c-tag--core" aria-hidden="true">MIRA core</span>
-      <span className="c-tag c-tag--out" aria-hidden="true">Evidence-linked findings</span>
     </div>
   );
 }
