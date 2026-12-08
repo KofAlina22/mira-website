@@ -174,7 +174,7 @@ export function EarlyAccessModal() {
     <>
       <p className="early-access-eyebrow">Design-partner conversation</p>
       <h2 id="early-access-title">May we contact you by email?</h2>
-      <p id="early-access-description">We will use your work email only to arrange this conversation.</p>
+      <p id="early-access-description">We will use your work email to arrange this conversation, as described in our <a href="/privacy">Privacy notice</a>.</p>
       {storageError && <span className="early-access-error" role="alert">{storageError}</span>}
       <div className="early-access-actions"><button className="button button--primary" type="button" disabled={saving} onClick={confirmConsent}>{saving ? "Connecting…" : "Yes, contact me"}</button><button className="button button--secondary" type="button" disabled={saving} onClick={() => setStep("declined")}>Not now</button></div>
     </>

@@ -6,7 +6,7 @@ import { openEarlyAccess } from "../components/early-access/EarlyAccessModal";
 const trustItems = [
   [ShieldCheck, "Consent first", "Recordings must be shared only with participants’ consent. Recording inside MIRA requires consent before capture."],
   [LockKeyhole, "Controlled access", "Administrative and privileged operations are designed around authenticated, server-side access controls."],
-  [Database, "Data minimisation", "MIRA collects only the information needed for the current early-access and product workflow."],
+  [Database, "Data minimisation", "We limit early-access data to a work email, consent and basic attribution, and design product data collection around each pilot’s stated purpose."],
   [Eye, "Honest claims", "Public claims stay within the product’s actual capabilities and security posture."],
 ] as const;
 
