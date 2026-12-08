@@ -35,7 +35,7 @@ export function CoreHero() {
         <div className="c-hero__copy">
           <p className="c-eyebrow">For sales enablement and L&amp;D</p>
           <h1>See whether<br />training shows up<br /><span>in real work</span></h1>
-          <p className="c-lead">MIRA helps companies turn training into skills used on the job — showing, with evidence from real conversations, which skills show up in real work, where people need support, and what changed after it.</p>
+          <p className="c-lead">MIRA helps companies turn training into skills used on the job. It shows, with evidence from real conversations, which skills show up in real work, where people need support, and what changed after it.</p>
           <ul className="c-points">
             <li>Evidence behind every finding</li>
             <li>Clear priorities for coaching</li>
