@@ -34,8 +34,14 @@ export function CoreHero() {
       <div className="c-wrap c-hero__inner">
         <div className="c-hero__copy">
           <p className="c-eyebrow">For sales enablement and L&amp;D</p>
-          <h1>Training<br />happened.<br /><span>What landed?</span></h1>
-          <p className="c-lead">MIRA is designed to show which trained skills were applied in a recorded session, which were not, and where the data is insufficient to say — linked to source quotes and, where available, timestamps.</p>
+          <h1>See whether<br />training shows up<br /><span>in real work</span></h1>
+          <p className="c-lead">MIRA helps companies turn training into skills used on the job — showing, with evidence from real conversations, which skills show up in real work, where people need support, and what changed after it.</p>
+          <ul className="c-points">
+            <li>Evidence behind every finding</li>
+            <li>Clear priorities for coaching</li>
+            <li>Skill application tracked over time</li>
+          </ul>
+          <p className="c-hero__status">Private MVP. When the evidence is insufficient, MIRA says so.</p>
           <div className="c-actions">
             <a className="c-btn c-btn--primary" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("hero", event.currentTarget); }}>Become a design partner</a>
             <a className="c-btn c-btn--link" href="#how">See how it works <ArrowRight size={16} aria-hidden="true" /></a>
@@ -115,7 +121,9 @@ const terms = [
   ["Who it’s for", "Sales and enablement leaders with 50+ sellers — our first market — and L&D teams that need proof their training landed."],
   ["Set-up", "Up to 2 weeks."],
   ["Measurement", "60 days."],
-  ["CRM", "An export of deal stages — no integration needed."],
+  ["Manager view", "Which participants may need support on a specific skill, with the evidence behind it. In pilot."],
+  ["Participant view", "Each participant sees their own findings. In pilot."],
+  ["CRM", "Salesforce integration in pilot, or an export of deal stages."],
 ] as const;
 
 export function DesignPartner() {
