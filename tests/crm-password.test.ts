@@ -40,9 +40,43 @@ test('recovery request has fixed production redirect and uniform anti-enumeratio
   const request=async(email:any)=>onRequest({request:new Request(origin+'/api/admin/password',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({action:'request',email})}),env,waitUntil:p=>jobs.push(p)});
   const good=await request(' SERGEI@example.test '),outside=await request('outsider@example.test'),missing=await request('unknown@example.test'),malformed=await request(42);
   assert.equal(good.status,202);for(const r of [outside,missing,malformed]){assert.equal(r.status,202);assert.deepEqual(await r.json(),await good.clone().json());}
-  await Promise.all(jobs);assert.equal(f.calls.length,1);assert.equal(f.calls[0].url.searchParams.get('redirect_to'),PASSWORD_REDIRECT);assert.equal(f.calls[0].body.email,'sergei@example.test');
+  await Promise.all(jobs);assert.equal(f.calls.length,1);assert.equal(f.calls[0].method,'POST');assert.equal(f.calls[0].url.pathname,'/auth/v1/recover');assert.equal(f.calls[0].url.searchParams.get('redirect_to'),PASSWORD_REDIRECT);assert.equal(f.calls[0].body.email,'sergei@example.test');
   globalThis.fetch=async()=>new Response(null,{status:429});assert.deepEqual(await (await call({action:'request',email:'sergei@example.test'})).json(),await good.json());
  }finally{globalThis.fetch=original;}
+});
+test('recovery diagnostics distinguish request gates without contact data or account-existence checks',async()=>{
+ const originalFetch=globalThis.fetch,originalInfo=console.info,logs:any[]=[];console.info=(line:string)=>logs.push(JSON.parse(line));
+ let fetches=0;globalThis.fetch=async()=>{fetches++;return Response.json({});};
+ try{
+  for(const [email,customEnv,gate] of [[42,env,'input'],['sergei@example.test',{...env,ADMIN_EMAILS:' , '},'admin_configuration'],['outside@example.test',env,'allowlist']] as const){
+   logs.length=0;const response=await call({action:'request',email},'',customEnv);
+   assert.equal(response.status,202);const id=response.headers.get('X-Mira-Recovery-Request-Id');assert.match(id!,/^[0-9a-f-]{36}$/);
+   assert.deepEqual(logs.map(v=>v.outcome),['received','not_dispatched']);assert.equal(logs[1].gate,gate);assert.ok(logs.every(v=>v.request_id===id&&v.provider_status===null));
+   assert.ok(!JSON.stringify(logs).includes('@'));assert.ok(!(await response.text()).includes(gate));
+  }
+  assert.equal(fetches,0);
+  logs.length=0;assert.equal((await call({action:'request',email:'sergei@example.test'},'',env,{Origin:'https://evil.example'})).status,403);assert.equal(fetches,0);assert.equal(logs.length,0);
+ }finally{globalThis.fetch=originalFetch;console.info=originalInfo;}
+});
+test('background recovery records provider status, timeout and transport failures with identical public replies',async()=>{
+ const originalFetch=globalThis.fetch,originalInfo=console.info,logs:any[]=[];console.info=(line:string)=>logs.push(JSON.parse(line));
+ const privateDetail='sergei@example.test password-secret token-secret '+env.SUPABASE_SERVICE_ROLE_KEY;
+ let publicBody='';
+ try{
+  for(const scenario of [200,202,400,401,403,429,500,503,'timeout','transport_failure'] as const){
+   logs.length=0;let finish!:(response:Response)=>void,fail!:(error:Error)=>void;const pending=new Promise<Response>((resolve,reject)=>{finish=resolve;fail=reject;});let sent=0;
+   globalThis.fetch=async(input,init)=>{sent++;const url=new URL(String(input));assert.equal(url.href,env.SUPABASE_URL+'/auth/v1/recover?redirect_to='+encodeURIComponent(PASSWORD_REDIRECT));assert.equal(init?.method,'POST');assert.equal(new Headers(init?.headers).get('apikey'),env.SUPABASE_SERVICE_ROLE_KEY);assert.deepEqual(JSON.parse(String(init?.body)),{email:'alina@example.test'});return pending;};
+   const jobs:Promise<unknown>[]=[];
+   const response=await onRequest({request:new Request(origin+'/api/admin/password',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({action:'request',email:' ALINA@example.test '})}),env,waitUntil:p=>jobs.push(p)});
+   assert.equal(response.status,202);assert.equal(sent,1);assert.equal(jobs.length,1);const text=await response.text();if(!publicBody)publicBody=text;assert.equal(text,publicBody);
+   assert.deepEqual(logs.map(v=>v.outcome),['received','dispatch_started']);
+   if(typeof scenario==='number')finish(new Response(privateDetail,{status:scenario}));else fail(scenario==='timeout'?new DOMException(privateDetail,'AbortError'):new Error(privateDetail));
+   await Promise.all(jobs);const final=logs.at(-1);assert.equal(final.outcome,typeof scenario==='number'?(scenario<300?'provider_accepted':'provider_rejected'):scenario);assert.equal(final.provider_status,typeof scenario==='number'?scenario:null);
+   const id=response.headers.get('X-Mira-Recovery-Request-Id');assert.match(id!,/^[0-9a-f-]{36}$/);assert.ok(logs.every(v=>v.request_id===id&&v.event==='crm_password_recovery'&&v.gate===null&&Number.isFinite(v.elapsed_ms)));
+   assert.deepEqual(Object.keys(final).sort(),['elapsed_ms','event','gate','outcome','provider_status','request_id']);
+   const serialized=JSON.stringify(logs);for(const secret of [privateDetail,'@','password-secret','token-secret',env.SUPABASE_SERVICE_ROLE_KEY,env.SUPABASE_URL])assert.ok(!serialized.includes(secret));
+  }
+ }finally{globalThis.fetch=originalFetch;console.info=originalInfo;}
 });
 test('invitation and recovery proofs are validated, cookie is encrypted and update is self-only/single-session',async()=>{
  const original=globalThis.fetch;

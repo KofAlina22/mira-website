@@ -78,12 +78,26 @@ export async function onRequest(context:PasswordContext):Promise<Response> {
     if(typeof action!=='string'||!Object.hasOwn(fields,action)||Object.keys(body).some(k=>!fields[action].includes(k)))return result({error:'Invalid request.'},400);
     if(action==='request') {
       const email=typeof body.email==='string'?body.email.trim().toLowerCase():'';
-      const work=async()=>{if(email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&allowed(email,env)){
-        try{await auth(`recover?redirect_to=${encodeURIComponent(PASSWORD_REDIRECT)}`,'POST',{email});}catch{/* Never disclose account/provider state. */}
-      }};
+      const requestId=crypto.randomUUID(),started=Date.now();
+      const diagnostic=(outcome:'received'|'not_dispatched'|'dispatch_started'|'provider_accepted'|'provider_rejected'|'timeout'|'transport_failure',providerStatus:number|null=null,gate:'input'|'admin_configuration'|'allowlist'|null=null)=>{
+        // Fixed fields only: never log the address, account state, URL, headers, body or exception.
+        console.info(JSON.stringify({event:'crm_password_recovery',request_id:requestId,outcome,provider_status:providerStatus,gate,elapsed_ms:Math.max(0,Date.now()-started)}));
+      };
+      diagnostic('received');
+      const work=async()=>{
+        const gate=!(email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))?'input':!(env.ADMIN_EMAILS??'').split(',').some(s=>s.trim())?'admin_configuration':!allowed(email,env)?'allowlist':null;
+        if(gate){diagnostic('not_dispatched',null,gate);return;}
+        diagnostic('dispatch_started');
+        try{
+          const response=await auth(`recover?redirect_to=${encodeURIComponent(PASSWORD_REDIRECT)}`,'POST',{email});
+          diagnostic(response.ok?'provider_accepted':'provider_rejected',response.status);
+        }catch(error){diagnostic(error instanceof DOMException&&['AbortError','TimeoutError'].includes(error.name)?'timeout':'transport_failure');}
+      };
       // Uniform response: existing Pages lifetime hook keeps email I/O out of the observable request path.
       if(context.waitUntil)context.waitUntil(work());else await work();
-      return result({message:GENERIC_REQUEST},202);
+      const response=result({message:GENERIC_REQUEST},202);
+      response.headers.set('X-Mira-Recovery-Request-Id',requestId);
+      return response;
     }
     if(action==='exchange') {
       if(body.type!=='invite'&&body.type!=='recovery')return invalid();
