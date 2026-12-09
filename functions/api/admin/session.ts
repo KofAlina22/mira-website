@@ -1,4 +1,4 @@
-import { AdminContext, config, reply } from "./_shared";
+import { type AdminContext, config, reply } from "./_shared.ts";
 export async function onRequest({ request, env }: AdminContext): Promise<Response> {
   if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
   const cfg = config(env); if (!cfg) return reply({ error: "Server is not configured." }, 503);

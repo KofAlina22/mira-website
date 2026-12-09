@@ -6,7 +6,8 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
-    "test:early-access": "node --test --experimental-strip-types functions/api/early-access.test.ts functions/api/admin/leads.test.ts"
+    "test:early-access": "node --test --experimental-strip-types functions/api/early-access.test.ts functions/api/admin/leads.test.ts",
+    "test:auth": "node --test --experimental-strip-types tests/crm-password.test.ts"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
