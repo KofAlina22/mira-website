@@ -1,7 +1,7 @@
 import { config, reply, requireAdmin, rpcHeaders } from "./_shared.ts";
 import type { AdminContext } from "./_shared.ts";
 
-const STATUSES = new Set(["new", "contacted", "interview_scheduled", "design_partner", "rejected"]);
+const STATUSES = new Set(["new", "contacted", "interview_scheduled", "design_partner", "pilot", "rejected"]);
 type LeadRow = Record<string, unknown> & { total_count?: number };
 const EXPORT_PAGE_SIZE = 1000;
 const MAX_EXPORT_ROWS = 25000;
@@ -14,11 +14,12 @@ async function rpc(cfg: { url: string; key: string }, name: string, body: Record
 
 export async function onRequest({ request, env }: AdminContext): Promise<Response> {
   const denied = await requireAdmin(request, env); if (denied) return denied;
+  const growth = env.GROWTH_CRM_ENABLED === "true";
   const cfg = config(env)!; const url = new URL(request.url);
   if (request.method === "PATCH") {
     const body = await request.json().catch(() => null) as { id?: string; status?: string; notes?: string } | null;
     if (!body?.id || (body.status && !STATUSES.has(body.status)) || (!body.status && typeof body.notes !== "string")) return reply({ error: "Invalid update." }, 400);
-    const response = await rpc(cfg, "update_early_access_lead", { p_id: body.id, p_status: body.status ?? null, p_notes: typeof body.notes === "string" ? body.notes.slice(0, 5000) : null });
+    const response = await rpc(cfg, growth ? "update_growth_lead_v1" : "update_early_access_lead", { p_id: body.id, p_status: body.status ?? null, p_notes: typeof body.notes === "string" ? body.notes.slice(0, 5000) : null });
     if (!response.ok) return reply({ error: "Could not update lead." }, 502);
     const lead = (await response.json() as LeadRow[])[0];
     return lead ? reply({ lead }) : reply({ error: "Lead not found." }, 404);
@@ -37,7 +38,7 @@ export async function onRequest({ request, env }: AdminContext): Promise<Respons
     let expectedTotal: number | null = null;
     let exportPage = 1;
     while (true) {
-      const response = await rpc(cfg, "list_early_access_leads", { p_page: exportPage, p_page_size: EXPORT_PAGE_SIZE, ...parameters });
+      const response = await rpc(cfg, growth ? "list_growth_leads_v1" : "list_early_access_leads", { p_page: exportPage, p_page_size: EXPORT_PAGE_SIZE, ...parameters });
       if (!response.ok) return reply({ error: "Could not complete lead export." }, 502);
       const rows = await response.json() as LeadRow[];
       const pageTotal = rows.length ? Number(rows[0].total_count) : 0;
@@ -68,9 +69,9 @@ export async function onRequest({ request, env }: AdminContext): Promise<Respons
     const csv = [columns.join(","), ...leads.map(row => columns.map(c => csvCell(row[c])).join(","))].join("\r\n");
     return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="mira-leads-${new Date().toISOString().slice(0,10)}.csv"`, "Cache-Control": "no-store" } });
   }
-  const response = await rpc(cfg, "list_early_access_leads", { p_page: page, p_page_size: pageSize, ...parameters });
+  const response = await rpc(cfg, growth ? "list_growth_leads_v1" : "list_early_access_leads", { p_page: page, p_page_size: pageSize, ...parameters });
   if (!response.ok) return reply({ error: "Could not load leads." }, 502);
   const rpcRows = await response.json() as LeadRow[]; const total = Number(rpcRows[0]?.total_count) || 0;
   const leads = rpcRows.map(({ total_count: _totalCount, ...lead }) => lead);
-  return reply({ leads, total, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)) });
+  return reply({ leads, total, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)), ...(growth ? { growthEnabled: true } : {}) });
 }

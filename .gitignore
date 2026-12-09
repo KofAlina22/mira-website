@@ -3,3 +3,6 @@ dist
 .env
 .dev.vars
 .vscode
+
+# Local synthetic dashboard captures
+artifacts/

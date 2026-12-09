@@ -41,18 +41,14 @@ The active source values are:
 - `header`
 - `mobile_header`
 - `hero`
-- `product_preview`
-- `comparison`
-- `organization_cta`
 - `organization_cta_design_partner`
-- `final_cta`
 - `final_cta_design_partner`
 - `faq`
 - `mobile_sticky`
 
 The two `_design_partner` variants are a temporary compatibility mechanism that preserves visitor intent while the current schema has no `lead_type` field. A future CRM lifecycle gate should replace this temporary source distinction with a dedicated lead-type field while keeping CTA placement separate.
 
-`report_copy` and `report_preview` are deprecated and are not emitted by the current frontend. The API continues to accept them temporarily so previously deployed or cached clients are not broken.
+`report_copy`, `report_preview`, `product_preview`, `comparison`, `organization_cta`, and `final_cta` are deprecated and are not emitted by the current frontend. The API continues to accept them temporarily so previously deployed or cached clients are not broken.
 
 ## Consent behavior
 
@@ -182,3 +178,7 @@ Treat Supabase as the consent source of truth. A future server-side sync require
 7. Confirm the repeat signup preserved `created_at`, `status`, and `notes`, updated only supplied attribution, and advanced `updated_at`.
 8. Verify admin list/update/export/statistics and Supabase Auth before resuming writes.
 9. Test invalid input and temporarily missing secrets to confirm safe error responses.
+
+## Growth & Conversion Analytics v1
+
+See [GROWTH_ANALYTICS.md](GROWTH_ANALYTICS.md) for metric definitions, activation gates, privacy, notification outcomes and the platform-owned SQL review contract.

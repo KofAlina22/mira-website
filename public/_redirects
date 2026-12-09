@@ -1,1 +1,2 @@
-/*  /index.html  200
+# Vite builds physical index.html files for all supported routes.
+# Pages performs clean-URL routing and preserves query-string CRM deep links.

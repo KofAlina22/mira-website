@@ -1,3 +1,4 @@
+import { funnel } from "../../growth.ts";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import type { ActiveEarlyAccessSource } from "../../../shared/earlyAccessSources";
@@ -9,6 +10,7 @@ type EarlyAccessLead = { email: string; early_access_consent: true; source: Acti
 const OPEN_EVENT = "mira:open-early-access";
 
 export function openEarlyAccess(source: ActiveEarlyAccessSource, trigger?: HTMLElement | null, email = "") {
+  funnel.open(source);
   window.dispatchEvent(new CustomEvent<OpenDetail>(OPEN_EVENT, { detail: { source, trigger, email } }));
 }
 
@@ -24,11 +26,13 @@ async function saveEarlyAccessLead(lead: EarlyAccessLead): Promise<{ ok: boolean
       signal: controller.signal,
       body: JSON.stringify({
         ...lead,
+        analytics: funnel.context(),
+        synthetic: params.has("mira_test") || params.has("synthetic"),
         locale: navigator.language,
         utm_source: params.get("utm_source"),
         utm_medium: params.get("utm_medium"),
         utm_campaign: params.get("utm_campaign"),
-        referrer: document.referrer || null,
+        referrer: (() => { try { return new URL(document.referrer).origin; } catch { return null; } })(),
       }),
     });
     const responseBody = await response.text();
@@ -36,12 +40,7 @@ async function saveEarlyAccessLead(lead: EarlyAccessLead): Promise<{ ok: boolean
     try { result = JSON.parse(responseBody) as { ok?: boolean; message?: string; debug?: unknown }; } catch { result = null; }
     if (response.ok && result?.ok === true) return { ok: true };
     if (isLocalDevelopment) {
-      console.error("[MIRA] Early-access request failed.", {
-        httpStatus: response.status,
-        httpStatusText: response.statusText,
-        responseBody,
-        apiDebug: result?.debug,
-      });
+      console.error("[MIRA] Early-access request failed.", { httpStatus: response.status });
     }
     return { ok: false, message: "We couldn’t save your request. Please try again." };
   } catch (error) {
@@ -76,6 +75,7 @@ export function EarlyAccessModal() {
   const emailValid = emailPattern.test(normalizedEmail);
 
   const close = () => {
+    funnel.track("form_close", true);
     setOpen(false);
     window.setTimeout(() => restoreFocusRef.current?.focus(), 0);
   };
@@ -136,11 +136,13 @@ export function EarlyAccessModal() {
     setTouched(true);
     if (!emailValid) return;
     setEmail(normalizedEmail);
+    funnel.track("consent_step_view", true);
     setStep("consent");
   };
 
   const confirmConsent = async () => {
     if (saving) return;
+    funnel.track("form_submit");
     setSaving(true);
     setStorageError("");
     const result = await saveEarlyAccessLead({
@@ -152,7 +154,7 @@ export function EarlyAccessModal() {
     });
     setSaving(false);
     if (result.ok) setStep("success");
-    else setStorageError(result.message || "We couldn’t save your request. Please try again.");
+    else { funnel.track("form_error"); setStorageError(result.message || "We couldn’t save your request. Please try again."); }
   };
 
   if (!open) return null;
@@ -165,7 +167,7 @@ export function EarlyAccessModal() {
       <form onSubmit={submitEmail} noValidate>
         <input className="early-access-honeypot" type="text" name="company_website" value={companyWebsite} onChange={(event)=>setCompanyWebsite(event.target.value)} tabIndex={-1} aria-hidden="true" autoComplete="off"/>
         <label htmlFor="early-access-email">Work email</label>
-        <input ref={inputRef} id="early-access-email" type="email" inputMode="email" autoComplete="email" placeholder="name@company.com" value={email} aria-invalid={touched && !emailValid} aria-describedby={touched && !emailValid ? "early-access-error" : undefined} onBlur={() => setTouched(true)} onChange={(event) => setEmail(event.target.value)} required/>
+        <input ref={inputRef} id="early-access-email" type="email" inputMode="email" autoComplete="email" placeholder="name@company.com" value={email} aria-invalid={touched && !emailValid} aria-describedby={touched && !emailValid ? "early-access-error" : undefined} onBlur={() => setTouched(true)} onChange={(event) => { funnel.track("form_start", true); setEmail(event.target.value); }} required/>
         {touched && !emailValid && <span className="early-access-error" id="early-access-error" role="alert">Enter a valid work email.</span>}
         <div className="early-access-actions"><button className="button button--primary" type="submit" disabled={!emailValid}>Continue</button><button className="button button--secondary" type="button" onClick={close}>Cancel</button></div>
       </form>
@@ -176,7 +178,7 @@ export function EarlyAccessModal() {
       <h2 id="early-access-title">May we contact you by email?</h2>
       <p id="early-access-description">We will use your work email to arrange this conversation, as described in our <a href="/privacy">Privacy notice</a>.</p>
       {storageError && <span className="early-access-error" role="alert">{storageError}</span>}
-      <div className="early-access-actions"><button className="button button--primary" type="button" disabled={saving} onClick={confirmConsent}>{saving ? "Connecting…" : "Yes, contact me"}</button><button className="button button--secondary" type="button" disabled={saving} onClick={() => setStep("declined")}>Not now</button></div>
+      <div className="early-access-actions"><button className="button button--primary" type="button" disabled={saving} onClick={confirmConsent}>{saving ? "Connecting…" : "Yes, contact me"}</button><button className="button button--secondary" type="button" disabled={saving} onClick={() => { funnel.track("consent_declined", true); setStep("declined"); }}>Not now</button></div>
     </>
   ) : step === "success" ? (
     <><span className="early-access-state-icon"><Check size={20}/></span><h2 id="early-access-title">We received your request.</h2><p id="early-access-description">We will reply by email to arrange a time.</p><div className="early-access-actions"><button className="button button--primary" type="button" onClick={close}>Done</button></div></>
