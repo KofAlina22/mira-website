@@ -1,4 +1,5 @@
 import { config, reply, requireAdmin, rpcHeaders } from "./_shared.ts";
+import { UUID } from "../../../src/shared/growth.ts";
 import type { AdminContext } from "./_shared.ts";
 
 const STATUSES = new Set(["new", "contacted", "interview_scheduled", "design_partner", "pilot", "rejected"]);
@@ -7,7 +8,7 @@ const EXPORT_PAGE_SIZE = 1000;
 const MAX_EXPORT_ROWS = 25000;
 
 function safe(value: string | null, max = 200) { return value?.trim().slice(0, max) ?? ""; }
-function csvCell(value: unknown) { return `"${String(value ?? "").replace(/"/g, '""')}"`; }
+function csvCell(value: unknown) { const text=String(value ?? ''); const safe=/^[=+\-@\t\r]/.test(text) ? "'"+text : text; return `"${safe.replace(/"/g,'""')}"`; }
 async function rpc(cfg: { url: string; key: string }, name: string, body: Record<string, unknown>) {
   return fetch(`${cfg.url}/rest/v1/rpc/${name}`, { method: "POST", headers: rpcHeaders(cfg.key), body: JSON.stringify(body) });
 }
@@ -16,6 +17,14 @@ export async function onRequest({ request, env }: AdminContext): Promise<Respons
   const denied = await requireAdmin(request, env); if (denied) return denied;
   const growth = env.GROWTH_CRM_ENABLED === "true";
   const cfg = config(env)!; const url = new URL(request.url);
+  if (request.method === 'POST') {
+    if (!growth) return reply({error:'Application storage is not activated.'},503);
+    const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
+    if (!body || Object.keys(body).some(k=>!['id','action'].includes(k)) || body.action!=='record_contact' || typeof body.id!=='string' || !UUID.test(body.id)) return reply({error:'Invalid contact action.'},400);
+    const result=await rpc(cfg,'record_lead_contact_v1',{p_id:body.id});
+    if (!result.ok) return reply({error:'Could not record contact.'},502);
+    const lead=await result.json(); return lead ? reply({lead}) : reply({error:'Lead not found.'},404);
+  }
   if (request.method === "PATCH") {
     const body = await request.json().catch(() => null) as { id?: string; status?: string; notes?: string } | null;
     if (!body?.id || (body.status && !STATUSES.has(body.status)) || (!body.status && typeof body.notes !== "string")) return reply({ error: "Invalid update." }, 400);
@@ -65,7 +74,7 @@ export async function onRequest({ request, env }: AdminContext): Promise<Respons
         return reply({ error: "Lead export pagination exceeded its expected bounds." }, 409);
       }
     }
-    const columns = ["email","created_at","country","device","source","status","utm_source","utm_medium","utm_campaign","referrer","notes"];
+    const columns = ["email","created_at","country","device","source","status","utm_source","utm_medium","utm_campaign","referrer","notes", ...(growth ? ["company","role","team_size","name","crm","call_recording","goal","last_contact_at"] : [])];
     const csv = [columns.join(","), ...leads.map(row => columns.map(c => csvCell(row[c])).join(","))].join("\r\n");
     return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="mira-leads-${new Date().toISOString().slice(0,10)}.csv"`, "Cache-Control": "no-store" } });
   }

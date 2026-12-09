@@ -1,9 +1,10 @@
 import { companyDomain, tag } from '../../src/shared/growth.ts';
+import { cleanText, ROLES, TEAM_SIZES, CRMS, CALL_RECORDINGS } from '../../src/shared/leadApplication.ts';
 import { growthRpc } from './_growth.ts';
 import type { GrowthEnv } from './_growth.ts';
 
 export interface NotificationEnv extends GrowthEnv { GROWTH_CRM_ENABLED?: string; RESEND_API_KEY?: string; LEAD_NOTIFICATION_EMAIL?: string; LEAD_NOTIFICATION_FROM?: string; TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string; }
-export type ApprovedLead = { id: string; email: string; created_at: string; country: string | null; device: string; source?: string; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; referrer: string | null; company_name?: string; role?: string; team_size?: string };
+export type ApprovedLead = { id: string; email: string; created_at: string; country: string | null; device: string; source?: string; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; referrer: string | null; company?: string | null; role?: string | null; team_size?: string | null; name?: string | null; crm?: string | null; call_recording?: string | null; goal?: string | null; last_contact_at?: string | null };
 export function recipients(value?: string): string[] {
   if (!value) return [];
   const entries = value.split(',').map(v => v.trim().toLowerCase());
@@ -39,10 +40,13 @@ export async function sendNotifications(env: NotificationEnv, lead: ApprovedLead
   }
   const to = recipients(env.LEAD_NOTIFICATION_EMAIL);
   const crm = `https://ai-mira.tech/admin/leads?lead=${encodeURIComponent(lead.id)}`;
-  const company = tag(lead.company_name) ?? companyDomain(lead.email) ?? 'Unknown';
+  const company = lead.company ? cleanText(lead.company) : companyDomain(lead.email) ?? 'Unknown';
+  const businessCompany = /[^\s@]+@[^\s@]+\.[^\s@]+/.test(company) || /(?:\+?\d[\d\s().-]{7,}\d)/.test(company) ? 'Unknown' : company;
+  const role = lead.role && Object.hasOwn(ROLES,lead.role) ? ROLES[lead.role as keyof typeof ROLES] : 'Unknown';
+  const team = lead.team_size && Object.hasOwn(TEAM_SIZES,lead.team_size) ? TEAM_SIZES[lead.team_size as keyof typeof TEAM_SIZES] : 'Unknown';
   const source = tag(lead.utm_source) ?? tag(lead.source) ?? 'Unknown';
-  const business = [['Company', company], ['Role', tag(lead.role) ?? 'Unknown'], ['Team size', tag(lead.team_size) ?? 'Unknown'], ['Source', source]];
-  const emailFields = [...business, ['Email', lead.email], ['Time', lead.created_at], ['Country', lead.country ?? 'Unknown'], ['Device', lead.device], ['CTA', lead.source ?? 'Unknown'], ['Medium', lead.utm_medium ?? 'Unknown'], ['Campaign', lead.utm_campaign ?? 'Unknown'], ['Referrer origin', lead.referrer ?? 'Direct']];
+  const business = [['Company', businessCompany], ['Role', role], ['Team size', team], ['Source', source]];
+  const emailFields = [['Company',company],['Role',role],['Team size',team],['Source',source], ...[['Name',lead.name],['CRM',lead.crm ? CRMS[lead.crm as keyof typeof CRMS] : null],['Call recording',lead.call_recording ? CALL_RECORDINGS[lead.call_recording as keyof typeof CALL_RECORDINGS] : null],['Goal',lead.goal],['Last contact',lead.last_contact_at]].filter((row):row is [string,string]=>Boolean(row[1])), ['Consent','Confirmed'], ['Email', lead.email], ['Time', lead.created_at], ['Country', lead.country ?? 'Unknown'], ['Device', lead.device], ['CTA', lead.source ?? 'Unknown'], ['Medium', lead.utm_medium ?? 'Unknown'], ['Campaign', lead.utm_campaign ?? 'Unknown'], ['Referrer origin', lead.referrer ?? 'Direct']];
   const emailJob = env.RESEND_API_KEY && to.length
     ? deliver('email', 'https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `mira-lead-${lead.id}` }, body: JSON.stringify({ from: env.LEAD_NOTIFICATION_FROM ?? 'MIRA Leads <leads@ai-mira.tech>', to, subject: 'New Design Partner Lead — MIRA', html: `<h1>New Design Partner Lead</h1><table>${emailFields.map(([k,v]) => `<tr><th>${escape(k)}</th><td>${escape(v)}</td></tr>`).join('')}</table><a href="${crm}">Open lead in CRM</a>` }) })
     : record('email', env.LEAD_NOTIFICATION_EMAIL && !to.length ? 'invalid_configuration' : 'not_configured');

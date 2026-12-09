@@ -59,6 +59,7 @@ test('review SQL: real PostgreSQL semantics, measured cohorts, companies, privac
   await query("update mira_growth.visits set started_at=clock_timestamp()-interval '2 days' where id=$1",[abandonedVisit]);
   assert.equal((await report()).funnel.visits,1); // UTC date filter excludes the older visit.
   await query("update mira_growth.visits set started_at=clock_timestamp()-interval '31 days' where id=$1",[abandonedVisit]);
+  await query("update mira_growth.retention_policy set analytics_enabled=true,approved_at=clock_timestamp(),approval_reference='automated test only' where id");
   await query('select api.purge_growth_v1()');
   assert.equal((await query('select count(*)::int as n from mira_growth.events where visit_id=$1',[abandonedVisit]))[0].n,0);
   await query('delete from public.early_access_leads where id=$1',[first.lead_id]);

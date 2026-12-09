@@ -35,7 +35,7 @@ Date filters select visit **first server receipt** in UTC (inclusive dates, at m
 
 ## Companies and leads
 
-No company name, role or team size is collected by the current form. Those fields display Unknown. Corporate domain is derived only from a voluntarily submitted work email, lowercased and syntax-checked; there is no anonymous company identification or enrichment. Known public email providers and invalid/unknown domains are separate from identified companies. The maintained provider list is intentionally finite and must be expanded when an uncategorized public provider is observed.
+The existing expanded form now collects the approved company, role and team-size fields plus optional name/tools/goal. Reports show only submitted company names and role/team buckets; missing historical fields remain Unknown. See [PLATFORM_GROWTH_HANDOFF.md](PLATFORM_GROWTH_HANDOFF.md) for the exact contract. Corporate domain is derived only from a voluntarily submitted work email, lowercased and syntax-checked; there is no anonymous company identification or enrichment. Known public email providers and invalid/unknown domains are separate from identified companies. The maintained provider list is intentionally finite and must be expanded when an uncategorized public provider is observed.
 
 A company is one corporate domain. Its cohort date/channel/campaign/country come from its earliest non-excluded contact; its contact count includes all its business contacts. Date/channel filters select **first-contact company cohorts**. Lifecycle numerators use those same domains and reached milestones **as of report time**, not a fixed-length sales-cycle estimate. Meeting means `interview_scheduled` (scheduled, not confirmed attended); design-partner and pilot counts use explicitly reached stages. `pilot` is the only added status. A later status change does not erase recorded milestones. For historical records only the actual current status is seeded at migration time; no earlier stages/dates are inferred. There is no company-level website conversion denominator.
 
@@ -53,7 +53,7 @@ Each provider independently records `attempted` then `provider_accepted` or `pro
 
 The actual platform source at `a541dde86259f1fa8a9c208aab593b3904534041` defines the legacy Data API in `d8e9f0a1b2c3`; its source migration head is `b7c8d9e0f1a2`. A new forward revision must follow that head and extend the platform security manifest, not branch from d8. See [RELEASE_GATE.md](RELEASE_GATE.md) for the pinned chain and unresolved activation dependencies. **Do not apply website migrations directly to Production.** `docs/sql/growth-analytics-v1.sql` is the complete SQL review artifact to port into that existing chain, after reconciling the live insertion RPC signature and ownership. It has been executed against PostgreSQL in-process with a provenance-labelled exact SQL excerpt of the actual platform-owned insertion RPC, not against the live database.
 
-It adds a private `mira_growth` schema for anonymous visits/events, contact first-touch, conversion deletion links, notification outcomes, coverage start and lifecycle milestones, plus the `pilot` constraint extension. All tables have RLS; PUBLIC/anon/authenticated/service_role receive **no base-table grants**. Security-definer functions use an empty search_path. Only reviewed `api` RPCs are granted to service_role:
+It adds a private `mira_growth` schema for anonymous visits/events, contact first-touch, conversion deletion links, notification outcomes, coverage start and lifecycle milestones, plus the `pilot` constraint extension and the nullable expanded application/last-contact columns. All tables have RLS; PUBLIC/anon/authenticated/service_role receive **no base-table grants**. Security-definer functions use an empty search_path. Only reviewed `api` RPCs are granted to service_role:
 
 - `record_growth_event_v1(jsonb)`
 - `submit_early_access_growth_v1(jsonb,jsonb,boolean)`
@@ -63,12 +63,15 @@ It adds a private `mira_growth` schema for anonymous visits/events, contact firs
 - `list_growth_leads_v1(integer,integer,text,text,date,date)`
 - `update_growth_lead_v1(uuid,text,text)`
 - `purge_growth_v1()`
+- `record_lead_contact_v1(uuid)`
+- `request_lead_deletion_v1(uuid)`
+- `fulfill_lead_deletion_v1(uuid)`
 
 The existing insertion RPC, base-table grants, exposed-schema allowlist (`api` only), Supabase Auth and ADMIN_EMAILS stay in place. Optional growth tables must not become an alternative public Data API. Platform review must validate the status trigger and existing RPC integration with its actual migration definitions before activation. No platform repository or branch was modified.
 
 ## Retention / deletion
 
-Raw anonymous visits/events and private conversion links: at most **30 days**; notification outcome diagnostics: **90 days**. Run `api.purge_growth_v1()` daily from the **existing platform maintenance schedule**, not a new worker/queue. Activation is blocked until that owner confirms the schedule. The UI states the rolling coverage window. Contact first-touch/milestones follow the existing Privacy Notice's up-to-24-months-after-last-contact policy and cascade on contact deletion. Deleting a lead also removes its associated conversion events and notification records. Remaining non-identifying shared visit/page events expire within 30 days. A specifically identified synthetic test visit can be deleted from `mira_growth.visits` by the authorized platform operator to remove its entire event cohort; never expose a public deletion endpoint. Review the updated website Privacy Notice before activation.
+Contact retention is up to **24 months after authoritative last_contact_at**; unknown historical timestamps are not silently backfilled from updated_at. Proposed raw-event and diagnostic retention are **30/90 days**. All automatic-retention gates default false and require policy-owner approval plus the existing maintenance integration; no unapproved period is activated. Verified individual deletion requests have a deadline at most **30 days**, a separate authorized request/fulfillment path and priority processing independent of the automatic gates. Exact nullable schema, RPCs, approval gates and operator duties are in the consolidated [platform handoff](PLATFORM_GROWTH_HANDOFF.md).
 
 ## Activation and rollback
 

@@ -14,7 +14,8 @@ export async function onRequest({ request, env }: { request: Request; env: Growt
     let body: any; try { body = JSON.parse(new TextDecoder().decode(bytes)); } catch { return response(400); }
     if (!body || typeof body !== 'object' || Array.isArray(body)) return response(400);
     if (!businessTraffic(request, env, body)) return response(204);
-    const context = growthContext(body);
+    const {name: _name,event_id: _eventId,...contextFields} = body;
+    const context = growthContext(contextFields);
     if (!context || !UUID.test(String(body.event_id)) || !CLIENT_EVENTS.includes(body.name) || (body.name !== 'page_view' && !context.attempt_id)) return response(400);
     const result = await growthRpc(env, 'record_growth_event_v1', { p_event: { ...context, ...geo(request), name: body.name, event_id: body.event_id } });
     return response(result.ok ? 204 : 503);

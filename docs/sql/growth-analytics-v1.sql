@@ -6,6 +6,22 @@
 begin;
 create schema if not exists mira_growth;
 revoke all on schema mira_growth from public, anon, authenticated, service_role;
+-- Nullable additions preserve historical rows. No updated_at/created_at retention backfill.
+create function mira_growth.application_text(p_value text) returns text language sql immutable set search_path='' as $$
+  select nullif(btrim(translate(p_value,(select string_agg(chr(n),'') from generate_series(1,159) n where n<=31 or n>=127),'')),'')
+$$;
+alter table public.early_access_leads
+  add column company text, add column role text, add column team_size text,
+  add column name text, add column crm text, add column call_recording text, add column goal text,
+  add column last_contact_at timestamptz;
+alter table public.early_access_leads
+  add constraint growth_company_valid check(company is null or (char_length(company) between 2 and 120 and company=mira_growth.application_text(company))),
+  add constraint growth_role_valid check(role is null or role in ('head_ld','sales_enablement','cro_vp_sales','sales_manager','hr','other')),
+  add constraint growth_team_size_valid check(team_size is null or team_size in ('lt50','50_100','101_250','251_1000','gt1000')),
+  add constraint growth_name_valid check(name is null or (char_length(name)<=100 and name=mira_growth.application_text(name))),
+  add constraint growth_crm_valid check(crm is null or crm in ('salesforce','hubspot','other','none')),
+  add constraint growth_call_recording_valid check(call_recording is null or call_recording in ('gong','zoom','other','none')),
+  add constraint growth_goal_valid check(goal is null or (char_length(goal)<=500 and goal=mira_growth.application_text(goal)));
 create table mira_growth.settings (id boolean primary key default true check(id), measurement_started_at timestamptz not null default clock_timestamp());
 insert into mira_growth.settings default values;
 create table mira_growth.visits (
@@ -93,18 +109,41 @@ language sql security definer set search_path='' as $$ select mira_growth.event(
 -- Calls the reviewed existing insertion RPC, so deduplication/consent/CRM preservation stays authoritative.
 create function api.submit_early_access_growth_v1(p_lead jsonb,p_context jsonb,p_excluded boolean default false)
 returns setof jsonb language plpgsql security definer set search_path='' as $$
-declare r jsonb; e jsonb; eid uuid;
+declare r jsonb; e jsonb; eid uuid; app jsonb := '{}'::jsonb; k text; v text;
 begin
+  -- Old ten-field callers remain valid internally; the expanded public endpoint enforces required fields.
+  if exists(select 1 from jsonb_object_keys(p_lead) x where x not in ('p_email','p_early_access_consent','p_source','p_locale','p_utm_source','p_utm_medium','p_utm_campaign','p_referrer','p_country','p_device','channel','company','role','team_size','name','crm','call_recording','goal')) then raise exception 'Unsupported application field' using errcode='22023'; end if;
+  foreach k in array array['company','role','team_size','name','crm','call_recording','goal'] loop
+    if p_lead ? k then
+      if jsonb_typeof(p_lead->k) not in ('string','null') then raise exception 'Invalid application field type' using errcode='22023'; end if;
+      v := mira_growth.application_text(p_lead->>k);
+      if (k='company' and v is not null and char_length(v) not between 2 and 120)
+        or (k='name' and char_length(v)>100) or (k='goal' and char_length(v)>500)
+        or (k='role' and v is not null and v not in ('head_ld','sales_enablement','cro_vp_sales','sales_manager','hr','other'))
+        or (k='team_size' and v is not null and v not in ('lt50','50_100','101_250','251_1000','gt1000'))
+        or (k='crm' and v is not null and v not in ('salesforce','hubspot','other','none'))
+        or (k='call_recording' and v is not null and v not in ('gong','zoom','other','none'))
+      then raise exception 'Invalid application field value' using errcode='22023'; end if;
+      app := app || jsonb_build_object(k,v);
+    end if;
+  end loop;
   select to_jsonb(x) into r from api.submit_early_access_lead(
     p_email => p_lead->>'p_email', p_early_access_consent => (p_lead->>'p_early_access_consent')::boolean,
     p_source => p_lead->>'p_source', p_locale => p_lead->>'p_locale',
     p_utm_source => p_lead->>'p_utm_source', p_utm_medium => p_lead->>'p_utm_medium', p_utm_campaign => p_lead->>'p_utm_campaign',
     p_referrer => p_lead->>'p_referrer', p_country => p_lead->>'p_country', p_device => p_lead->>'p_device') x;
   if r is null then return; end if;
+  -- Core application storage is atomic with insertion; repeat updates never touch status/notes/created_at.
+  update public.early_access_leads l set company=coalesce(app->>'company',l.company),role=coalesce(app->>'role',l.role),
+    team_size=coalesce(app->>'team_size',l.team_size),name=coalesce(app->>'name',l.name),crm=coalesce(app->>'crm',l.crm),
+    call_recording=coalesce(app->>'call_recording',l.call_recording),goal=coalesce(app->>'goal',l.goal),last_contact_at=clock_timestamp()
+    where l.id=(r->>'lead_id')::uuid;
+  select r || jsonb_build_object('company',l.company,'role',l.role,'team_size',l.team_size,'name',l.name,'crm',l.crm,'call_recording',l.call_recording,'goal',l.goal,'last_contact_at',l.last_contact_at)
+    into r from public.early_access_leads l where l.id=(r->>'lead_id')::uuid;
   -- Optional telemetry lives in a subtransaction. Failure cannot roll back the lead insertion.
   begin
     if (r->>'inserted')::boolean then
-      insert into mira_growth.first_touch(lead_id,attribution,excluded) values((r->>'lead_id')::uuid,p_lead - 'p_email',p_excluded) on conflict do nothing;
+      insert into mira_growth.first_touch(lead_id,attribution,excluded) values((r->>'lead_id')::uuid,coalesce((select jsonb_object_agg(key,value) from jsonb_each(p_lead) where key in ('p_source','p_locale','p_utm_source','p_utm_medium','p_utm_campaign','p_referrer','p_country','p_device','channel')),'{}'::jsonb),p_excluded) on conflict do nothing;
     end if;
     if not p_excluded and p_context is not null and p_context->>'attempt_id' is not null then
       eid := gen_random_uuid();
@@ -183,6 +222,9 @@ begin
     from public.early_access_leads l left join mira_growth.first_touch f on f.lead_id=l.id where not coalesce(f.excluded,false)
   ), companies_all as (
     select c.domain,min(c.created_at) first_contact_at,count(*) contacts,
+      (array_agg(c.company order by c.created_at,c.id) filter(where c.company is not null))[1] company,
+      coalesce(array_agg(distinct c.role) filter(where c.role is not null),array[]::text[]) roles,
+      coalesce(array_agg(distinct c.team_size) filter(where c.team_size is not null),array[]::text[]) team_sizes,
       (array_agg(c.country order by c.created_at,c.id) filter(where c.country is not null))[1] country,
       (array_agg(c.channel order by c.created_at,c.id))[1] channel,
       (array_agg(coalesce(c.attribution->>'p_utm_campaign',c.utm_campaign) order by c.created_at,c.id))[1] campaign,
@@ -215,10 +257,10 @@ end $$;
 
 -- Growth variants preserve the existing bounded list/update/CSV contracts and add optional metadata.
 create function api.list_growth_leads_v1(p_page integer,p_page_size integer,p_email text default null,p_status text default null,p_from date default null,p_to date default null)
-returns table(id uuid,email text,created_at timestamptz,country text,device text,source text,status text,notes text,utm_source text,utm_medium text,utm_campaign text,referrer text,company_domain text,notifications jsonb,excluded boolean,total_count bigint)
+returns table(id uuid,email text,created_at timestamptz,country text,device text,source text,status text,notes text,utm_source text,utm_medium text,utm_campaign text,referrer text,company_domain text,notifications jsonb,excluded boolean,total_count bigint,company text,role text,team_size text,name text,crm text,call_recording text,goal text,last_contact_at timestamptz)
 language sql security definer set search_path='' as $$
   select l.id,l.email,l.created_at,l.country,l.device,l.source,l.status,l.notes,l.utm_source,l.utm_medium,l.utm_campaign,l.referrer,mira_growth.domain(l.email),
-    coalesce((select jsonb_object_agg(n.provider,jsonb_build_object('outcome',n.outcome,'attempted_at',n.attempted_at)) from mira_growth.notifications n where n.lead_id=l.id),'{}'::jsonb),coalesce(f.excluded,false),count(*) over()
+    coalesce((select jsonb_object_agg(n.provider,jsonb_build_object('outcome',n.outcome,'attempted_at',n.attempted_at)) from mira_growth.notifications n where n.lead_id=l.id),'{}'::jsonb),coalesce(f.excluded,false),count(*) over(),l.company,l.role,l.team_size,l.name,l.crm,l.call_recording,l.goal,l.last_contact_at
   from public.early_access_leads l left join mira_growth.first_touch f on f.lead_id=l.id
   where (p_email is null or l.normalized_email like '%'||left(p_email,254)||'%') and (p_status is null or l.status=p_status)
     and (p_from is null or l.created_at>=p_from::timestamp at time zone 'UTC') and (p_to is null or l.created_at<(p_to+1)::timestamp at time zone 'UTC')
@@ -234,11 +276,58 @@ begin
   if r is not null then return next r; end if;
 end $$;
 
+-- Only a verified, authenticated CRM action may attest a real human contact. No client timestamp.
+create function api.record_lead_contact_v1(p_id uuid) returns jsonb language plpgsql security definer set search_path='' as $$
+declare r jsonb;
+begin
+  update public.early_access_leads l set last_contact_at=clock_timestamp() where l.id=p_id returning to_jsonb(l)-'user_agent' into r;
+  return r;
+end $$;
+
+-- Technical retention contract: inert until separately approved by the owner.
+create table mira_growth.retention_policy (
+  id boolean primary key default true check(id), contacts_enabled boolean not null default false,
+  analytics_enabled boolean not null default false, diagnostics_enabled boolean not null default false,
+  approved_at timestamptz, approval_reference text,
+  check(not(contacts_enabled or analytics_enabled or diagnostics_enabled) or (approved_at is not null and nullif(btrim(approval_reference),'') is not null))
+);
+insert into mira_growth.retention_policy default values;
+-- Requests are recorded by the existing authorized privacy operator, not a public endpoint.
+create table mira_growth.deletion_requests (
+  id uuid primary key default gen_random_uuid(),lead_id uuid not null unique references public.early_access_leads on delete cascade,
+  requested_at timestamptz not null default clock_timestamp(),due_at timestamptz not null,
+  check(due_at<=requested_at+interval '30 days'),check(due_at>=requested_at)
+);
+create function api.request_lead_deletion_v1(p_lead_id uuid) returns jsonb language plpgsql security definer set search_path='' as $$
+declare r jsonb;
+begin
+  insert into mira_growth.deletion_requests(lead_id,due_at) values(p_lead_id,clock_timestamp()+interval '30 days')
+  on conflict(lead_id) do nothing;
+  select jsonb_build_object('id',d.id,'requested_at',d.requested_at,'due_at',d.due_at) into r from mira_growth.deletion_requests d where d.lead_id=p_lead_id;
+  return r;
+end $$;
+create function api.fulfill_lead_deletion_v1(p_lead_id uuid) returns boolean language plpgsql security definer set search_path='' as $$
+begin
+  if not exists(select 1 from mira_growth.deletion_requests where lead_id=p_lead_id) then return false; end if;
+  delete from public.early_access_leads where id=p_lead_id;
+  return found;
+end $$;
+
 -- Run from the existing platform maintenance schedule, not a new worker/queue.
 create function api.purge_growth_v1() returns void language plpgsql security definer set search_path='' as $$
 begin
-  delete from mira_growth.visits where started_at<clock_timestamp()-interval '30 days';
-  delete from mira_growth.notifications where updated_at<clock_timestamp()-interval '90 days';
+  -- Verified individual deletion requests are independent of automatic-retention activation.
+  delete from public.early_access_leads where id in(select lead_id from mira_growth.deletion_requests);
+  if (select analytics_enabled from mira_growth.retention_policy where id) then
+    delete from mira_growth.visits where started_at<clock_timestamp()-interval '30 days';
+  end if;
+  if (select diagnostics_enabled from mira_growth.retention_policy where id) then
+    delete from mira_growth.notifications where updated_at<clock_timestamp()-interval '90 days';
+  end if;
+  if (select contacts_enabled from mira_growth.retention_policy where id) then
+    -- NULL is unknown; no invented last contact. Privacy owner must reconcile historical contacts.
+    delete from public.early_access_leads where last_contact_at is not null and last_contact_at<clock_timestamp()-interval '24 months';
+  end if;
 end $$;
 -- Delete anonymous conversion events associated with a deleted contact; don't delete shared visit/page events.
 create function mira_growth.delete_contact_events() returns trigger language plpgsql security definer set search_path='' as $$
@@ -248,6 +337,8 @@ begin
 end $$;
 create trigger growth_contact_delete before delete on public.early_access_leads for each row execute function mira_growth.delete_contact_events();
 
+alter table mira_growth.retention_policy enable row level security;
+alter table mira_growth.deletion_requests enable row level security;
 alter table mira_growth.settings enable row level security;
 alter table mira_growth.visits enable row level security;
 alter table mira_growth.events enable row level security;
@@ -257,6 +348,6 @@ alter table mira_growth.notifications enable row level security;
 alter table mira_growth.milestones enable row level security;
 revoke all on all tables in schema mira_growth from public,anon,authenticated,service_role;
 revoke all on all functions in schema mira_growth from public,anon,authenticated,service_role;
-revoke all on function api.list_growth_leads_v1(integer,integer,text,text,date,date),api.update_growth_lead_v1(uuid,text,text),api.record_growth_event_v1(jsonb),api.submit_early_access_growth_v1(jsonb,jsonb,boolean),api.record_lead_notification_v1(uuid,text,text,integer),api.growth_lead_detail_v1(uuid),api.growth_report_v1(date,date,text,integer),api.purge_growth_v1() from public,anon,authenticated;
-grant execute on function api.list_growth_leads_v1(integer,integer,text,text,date,date),api.update_growth_lead_v1(uuid,text,text),api.record_growth_event_v1(jsonb),api.submit_early_access_growth_v1(jsonb,jsonb,boolean),api.record_lead_notification_v1(uuid,text,text,integer),api.growth_lead_detail_v1(uuid),api.growth_report_v1(date,date,text,integer),api.purge_growth_v1() to service_role;
+revoke all on function api.record_lead_contact_v1(uuid),api.request_lead_deletion_v1(uuid),api.fulfill_lead_deletion_v1(uuid),api.list_growth_leads_v1(integer,integer,text,text,date,date),api.update_growth_lead_v1(uuid,text,text),api.record_growth_event_v1(jsonb),api.submit_early_access_growth_v1(jsonb,jsonb,boolean),api.record_lead_notification_v1(uuid,text,text,integer),api.growth_lead_detail_v1(uuid),api.growth_report_v1(date,date,text,integer),api.purge_growth_v1() from public,anon,authenticated;
+grant execute on function api.record_lead_contact_v1(uuid),api.request_lead_deletion_v1(uuid),api.fulfill_lead_deletion_v1(uuid),api.list_growth_leads_v1(integer,integer,text,text,date,date),api.update_growth_lead_v1(uuid,text,text),api.record_growth_event_v1(jsonb),api.submit_early_access_growth_v1(jsonb,jsonb,boolean),api.record_lead_notification_v1(uuid,text,text,integer),api.growth_lead_detail_v1(uuid),api.growth_report_v1(date,date,text,integer),api.purge_growth_v1() to service_role;
 commit;

@@ -4,6 +4,9 @@ import { sendNotifications } from "./_notifications.ts";
 import { attribution } from "../../src/shared/growth.ts";
 import { businessTraffic, productionTraffic, growthContext, geo } from "./_growth.ts";
 
+import { APPLICATION_FIELDS, EMAIL_PATTERN, validateApplication, validateRequestEnvelope } from "../../src/shared/leadApplication.ts";
+import type { Application } from "../../src/shared/leadApplication.ts";
+
 interface Env {
   GROWTH_CRM_ENABLED?: string;
   GROWTH_ANALYTICS_ENABLED?: string;
@@ -24,7 +27,7 @@ interface PagesContext {
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
-type RequestBody = {
+type RequestBody = Record<string, unknown> & {
   email?: unknown;
   early_access_consent?: unknown;
   source?: unknown;
@@ -39,21 +42,15 @@ type RequestBody = {
   synthetic?: unknown;
 };
 
-type LeadRecord = {
-  id: string; email: string; created_at: string; country: string | null;
-  device: string; utm_source: string | null; utm_medium: string | null;
-  utm_campaign: string | null; referrer: string | null;
-};
-
 type LeadRpcRecord = {
   inserted: boolean; lead_id: string; email: string; created_at: string;
   country: string | null; device: string; utm_source: string | null;
   utm_medium: string | null; utm_campaign: string | null; referrer: string | null;
+  company?: string | null; role?: string | null; team_size?: string | null; name?: string | null; crm?: string | null; call_recording?: string | null; goal?: string | null; last_contact_at?: string | null;
 };
 
 const MAX_BODY_BYTES = 8192;
 const PRODUCTION_ORIGIN = "https://ai-mira.tech";
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function json(body: Record<string, unknown>, status = 200, origin?: string): Response {
   const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   if (origin) {
@@ -124,6 +121,10 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     return json({ ok: false, code: "INVALID_JSON", message: "Request body must be valid JSON." }, 400, allowedOrigin);
   }
 
+  const envelope = validateRequestEnvelope(body);
+  if (Object.keys(envelope.errors).length) return json({ ok:false, code:'VALIDATION_ERROR', message:'Check the highlighted fields.', fields:envelope.errors },400,allowedOrigin);
+  body = envelope.values as RequestBody;
+
   // Reserved honeypot seam for basic automated-abuse filtering and future Turnstile integration.
   if (clean(body.company_website, 200)) {
     return json({ ok: true }, 200, allowedOrigin);
@@ -136,6 +137,15 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   }
   if (body.early_access_consent !== true) {
     return json({ ok: false, code: "CONSENT_REQUIRED", message: "Early-access consent is required." }, 400, allowedOrigin);
+  }
+
+  const expanded = env.GROWTH_CRM_ENABLED === 'true' || APPLICATION_FIELDS.some(field => Object.hasOwn(body,field));
+  let application: Application | null = null;
+  if (expanded) {
+    const checked = validateApplication(body);
+    if (Object.keys(checked.errors).length) return json({ok:false,code:'VALIDATION_ERROR',message:'Check the highlighted fields.',fields:checked.errors},400,allowedOrigin);
+    application = checked.values;
+    if (env.GROWTH_CRM_ENABLED !== 'true') return json({ok:false,code:'APPLICATION_STORAGE_UNAVAILABLE',message:'Applications are temporarily unavailable. Please try again later.'},503,allowedOrigin);
   }
 
   const supabaseUrl = env.SUPABASE_URL?.replace(/\/$/, "");
@@ -176,7 +186,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
         "Content-Profile": "api",
         "Accept-Profile": "api",
       },
-      body: JSON.stringify(growth ? { p_lead: { ...rpcPayload, channel: leadAttribution.channel }, p_context: analytics, p_excluded: !productionTraffic(request, env, body as Record<string, unknown>) } : rpcPayload),
+      body: JSON.stringify(growth ? { p_lead: { ...rpcPayload, ...application, channel: leadAttribution.channel }, p_context: analytics, p_excluded: !productionTraffic(request, env, body as Record<string, unknown>) } : rpcPayload),
     });
 
     if (!response.ok) {
@@ -193,6 +203,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       const notification = sendNotifications(env, {
         id: result.lead_id,
         source,
+        company: result.company, role: result.role, team_size: result.team_size, name: result.name, crm: result.crm, call_recording: result.call_recording, goal: result.goal, last_contact_at: result.last_contact_at,
         email: result.email,
         created_at: result.created_at,
         country: result.country,

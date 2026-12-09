@@ -8,7 +8,8 @@
     "dev": "vite",
     "test:early-access": "node --test --experimental-strip-types functions/api/early-access.test.ts functions/api/admin/leads.test.ts",
     "test:growth": "node --test --experimental-strip-types tests/growth.test.ts tests/growth-sql.test.ts tests/growth-release-gate.test.ts",
-    "test:growth:browser": "node --test --experimental-strip-types tests/growth-browser.test.ts"
+    "test:growth:browser": "node --test --experimental-strip-types tests/growth-browser.test.ts",
+    "test:application": "node --test --experimental-strip-types tests/lead-application.test.ts tests/growth-sql.test.ts tests/growth-release-gate.test.ts"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",

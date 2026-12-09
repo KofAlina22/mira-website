@@ -35,6 +35,7 @@ export type GrowthContext = { visit_id: string; page_id: string; attempt_id: str
 export function growthContext(value: unknown): GrowthContext | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
+  if (Object.keys(v).some(key=>!['visit_id','page_id','attempt_id','source','channel','path','utm_source','utm_medium','utm_campaign','referrer'].includes(key))) return null;
   if (!UUID.test(String(v.visit_id)) || !UUID.test(String(v.page_id)) || (v.attempt_id !== null && !UUID.test(String(v.attempt_id)))) return null;
   if (!['/', '/security', '/privacy', '/terms'].includes(String(v.path))) return null;
   return { visit_id: String(v.visit_id), page_id: String(v.page_id), attempt_id: v.attempt_id as string | null, source: cta(v.source), path: String(v.path), ...attribution(v) };
