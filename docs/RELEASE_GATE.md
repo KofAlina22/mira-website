@@ -2,6 +2,8 @@
 
 **Verdict: BLOCKED.** Website review/fixes are complete; the external activation evidence listed below is not available. No merge, live SQL, Production configuration/deployment or platform repository modification was performed. The initial review started at PR #12 HEAD `3732ba2f3f61869e2b94cd424de22e99f184fc94`; the expanded-application integration continues from `7d81ca7307ac80bd5d08abc96b5d1c00a7e4dcf4`.
 
+The CRM password setup/recovery fix is technically independent of the growth migration. Its separate bounded evidence, auth-only backport and exact existing-project activation steps are in [CRM_PASSWORD_RECOVERY.md](CRM_PASSWORD_RECOVERY.md). This does not clear the growth activation dependencies below.
+
 ## Pinned reconciliation evidence
 
 Platform source was read through GitHub API, without a checkout or modifications, at [`a541dde86259f1fa8a9c208aab593b3904534041`](https://github.com/KofAlina22/-mira-platform-clean/tree/a541dde86259f1fa8a9c208aab593b3904534041). The complete source migration graph has one head, **`b7c8d9e0f1a2`**. No later source migration in that graph redefines the website lead table/RPCs. Source review is not evidence of the revision actually applied to a database.

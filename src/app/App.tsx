@@ -1,3 +1,4 @@
+import { CrmCallbackGate } from "./admin/CrmAuth";
 import { useEffect, useState } from "react";
 import { SiteHeader } from "./components/layout/SiteHeader";
 import { SiteFooter } from "./components/layout/SiteFooter";
@@ -34,7 +35,7 @@ export default function App() {
     document.querySelector<HTMLMetaElement>('meta[name="robots"]')?.setAttribute("content", "noindex, nofollow, noarchive");
   }, [isAdmin]);
 
-  if (isAdmin) return <LeadsDashboard />;
+  if (isAdmin) return <CrmCallbackGate><LeadsDashboard /></CrmCallbackGate>;
   if (trustRoute) return <TrustPage route={trustRoute}/>;
 
   return (
