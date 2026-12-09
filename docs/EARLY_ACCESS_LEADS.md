@@ -28,7 +28,9 @@ The browser never receives Supabase credentials and never writes to Supabase dir
 - `referrer`: bounded referring URL
 - `user_agent`: legacy nullable column; the current endpoint does not retain the raw user-agent
 - `created_at`: original server-side creation time
-- `updated_at`: last insert or repeat-signup update time
+- `updated_at`: general row update time; never the last-contact retention clock
+- `company`, `role`, `team_size`, `name`, `crm`, `call_recording`, `goal`: nullable approved application fields
+- `last_contact_at`: server timestamp of a consented application or explicitly recorded authenticated contact; null for unreconciled historical records
 
 Row Level Security is enabled. No public table policies are created. `anon`, `authenticated`, and `service_role` have no direct base-table privileges. The service role can use only the reviewed `api` RPC allowlist; the security-definer routine performs the bounded write.
 
@@ -41,22 +43,22 @@ The active source values are:
 - `header`
 - `mobile_header`
 - `hero`
-- `product_preview`
-- `comparison`
-- `organization_cta`
 - `organization_cta_design_partner`
-- `final_cta`
 - `final_cta_design_partner`
 - `faq`
 - `mobile_sticky`
 
 The two `_design_partner` variants are a temporary compatibility mechanism that preserves visitor intent while the current schema has no `lead_type` field. A future CRM lifecycle gate should replace this temporary source distinction with a dedicated lead-type field while keeping CTA placement separate.
 
-`report_copy` and `report_preview` are deprecated and are not emitted by the current frontend. The API continues to accept them temporarily so previously deployed or cached clients are not broken.
+`report_copy`, `report_preview`, `product_preview`, `comparison`, `organization_cta`, and `final_cta` are deprecated and are not emitted by the current frontend. The API continues to accept them temporarily so previously deployed or cached clients are not broken.
+
+## Expanded application
+
+Required/optional application fields, last-contact semantics, nullable schema, exact RPCs and gated retention are consolidated in [PLATFORM_GROWTH_HANDOFF.md](PLATFORM_GROWTH_HANDOFF.md). The existing form and CRM are extended; no second workflow is created.
 
 ## Consent behavior
 
-A record is written only after the visitor selects **Yes, notify me**. Entering an email, selecting **Continue**, selecting **Not now**, or closing the dialog performs no storage request. The endpoint independently requires `early_access_consent === true`.
+A record is written only after the visitor selects **Yes, notify me**. Entering application details, selecting **Continue**, selecting **Not now**, or closing the dialog performs no storage request. The endpoint independently requires `early_access_consent === true`.
 
 ## Required environment variables
 
@@ -182,3 +184,7 @@ Treat Supabase as the consent source of truth. A future server-side sync require
 7. Confirm the repeat signup preserved `created_at`, `status`, and `notes`, updated only supplied attribution, and advanced `updated_at`.
 8. Verify admin list/update/export/statistics and Supabase Auth before resuming writes.
 9. Test invalid input and temporarily missing secrets to confirm safe error responses.
+
+## Growth & Conversion Analytics v1
+
+See [GROWTH_ANALYTICS.md](GROWTH_ANALYTICS.md) for metric definitions, activation gates, privacy, notification outcomes and the platform-owned SQL review contract.

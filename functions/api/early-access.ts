@@ -1,6 +1,16 @@
 import { isAcceptedEarlyAccessSource } from "../../src/shared/earlyAccessSources.ts";
 
+import { sendNotifications } from "./_notifications.ts";
+import { attribution } from "../../src/shared/growth.ts";
+import { businessTraffic, productionTraffic, growthContext, geo } from "./_growth.ts";
+
+import { APPLICATION_FIELDS, EMAIL_PATTERN, validateApplication, validateRequestEnvelope } from "../../src/shared/leadApplication.ts";
+import type { Application } from "../../src/shared/leadApplication.ts";
+
 interface Env {
+  GROWTH_CRM_ENABLED?: string;
+  GROWTH_ANALYTICS_ENABLED?: string;
+  CF_PAGES_BRANCH?: string;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   EARLY_ACCESS_ALLOWED_ORIGIN?: string;
@@ -14,9 +24,10 @@ interface Env {
 interface PagesContext {
   request: Request;
   env: Env;
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
-type RequestBody = {
+type RequestBody = Record<string, unknown> & {
   email?: unknown;
   early_access_consent?: unknown;
   source?: unknown;
@@ -27,24 +38,19 @@ type RequestBody = {
   utm_campaign?: unknown;
   referrer?: unknown;
   company_website?: unknown;
-};
-
-type LeadRecord = {
-  id: string; email: string; created_at: string; country: string | null;
-  device: string; utm_source: string | null; utm_medium: string | null;
-  utm_campaign: string | null; referrer: string | null;
+  analytics?: unknown;
+  synthetic?: unknown;
 };
 
 type LeadRpcRecord = {
   inserted: boolean; lead_id: string; email: string; created_at: string;
   country: string | null; device: string; utm_source: string | null;
   utm_medium: string | null; utm_campaign: string | null; referrer: string | null;
+  company?: string | null; role?: string | null; team_size?: string | null; name?: string | null; crm?: string | null; call_recording?: string | null; goal?: string | null; last_contact_at?: string | null;
 };
 
 const MAX_BODY_BYTES = 8192;
-const NOTIFICATION_TIMEOUT_MS = 6500;
 const PRODUCTION_ORIGIN = "https://ai-mira.tech";
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function json(body: Record<string, unknown>, status = 200, origin?: string): Response {
   const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   if (origin) {
@@ -70,57 +76,10 @@ function isLocalOrigin(origin?: string): boolean {
 }
 
 function getAttribution(body: RequestBody, request: Request) {
-  const referrer = clean(body.referrer, 1024) ?? clean(request.headers.get("Referer"), 1024);
-  let referrerUrl: URL | null = null;
-  try { if (referrer) referrerUrl = new URL(referrer); } catch { referrerUrl = null; }
   return {
     locale: clean(body.locale, 35) ?? clean(request.headers.get("Accept-Language")?.split(",")[0], 35),
-    utm_source: clean(body.utm_source, 120) ?? clean(referrerUrl?.searchParams.get("utm_source"), 120),
-    utm_medium: clean(body.utm_medium, 120) ?? clean(referrerUrl?.searchParams.get("utm_medium"), 120),
-    utm_campaign: clean(body.utm_campaign, 160) ?? clean(referrerUrl?.searchParams.get("utm_campaign"), 160),
-    referrer,
-    user_agent: clean(request.headers.get("User-Agent"), 512),
+    ...attribution(body as Record<string, unknown>),
   };
-}
-
-function deviceFromUserAgent(value: string | null): string {
-  if (!value) return "Unknown";
-  if (/ipad|tablet|playbook|silk/i.test(value)) return "Tablet";
-  if (/mobile|iphone|ipod|android/i.test(value)) return "Mobile";
-  return "Desktop";
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]!));
-}
-
-async function fetchWithTimeout(input: string, init: RequestInit): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), NOTIFICATION_TIMEOUT_MS);
-  try {
-    return await fetch(input, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-async function sendNotifications(env: Env, lead: LeadRecord): Promise<void> {
-  const fields = [
-    ["Email", lead.email], ["Time", `${lead.created_at.replace("T", " ").replace(/:\d\d\.\d+Z$/, "")} UTC`],
-    ["Country", lead.country ?? "Unknown"], ["Device", lead.device], ["Source", lead.utm_source ?? "Direct"],
-    ["Medium", lead.utm_medium ?? "—"], ["Campaign", lead.utm_campaign ?? "—"], ["Referrer", lead.referrer ?? "Direct"],
-  ];
-  const jobs: Promise<unknown>[] = [];
-  if (env.RESEND_API_KEY && env.LEAD_NOTIFICATION_EMAIL) {
-    const rows = fields.map(([label, value]) => `<tr><td style="padding:7px 18px 7px 0;color:#777">${label}</td><td style="padding:7px 0;color:#111">${escapeHtml(value)}</td></tr>`).join("");
-    jobs.push(fetchWithTimeout("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: env.LEAD_NOTIFICATION_FROM ?? "MIRA Leads <leads@ai-mira.tech>", to: [env.LEAD_NOTIFICATION_EMAIL], subject: `New Design Partner Lead — ${lead.email}`, html: `<div style="font-family:Inter,Arial,sans-serif;max-width:640px;padding:28px"><h1 style="font-size:22px">New Design Partner Lead</h1><table>${rows}</table></div>` }) }).then(async (response) => { if (!response.ok) throw new Error(`Resend ${response.status}: ${await response.text()}`); }));
-  }
-  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-    const text = ["<b>New Design Partner Lead</b>", ...fields.map(([label, value]) => `\n<b>${escapeHtml(label)}:</b>\n${escapeHtml(value)}`)].join("\n");
-    jobs.push(fetchWithTimeout(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, parse_mode: "HTML", disable_web_page_preview: true }) }).then(async (response) => { if (!response.ok) throw new Error(`Telegram ${response.status}: ${await response.text()}`); }));
-  }
-  const results = await Promise.allSettled(jobs);
-  results.forEach((result) => { if (result.status === "rejected") console.error("[MIRA] Lead notification failed.", result.reason); });
 }
 
 export async function onRequest(context: PagesContext): Promise<Response> {
@@ -162,6 +121,10 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     return json({ ok: false, code: "INVALID_JSON", message: "Request body must be valid JSON." }, 400, allowedOrigin);
   }
 
+  const envelope = validateRequestEnvelope(body);
+  if (Object.keys(envelope.errors).length) return json({ ok:false, code:'VALIDATION_ERROR', message:'Check the highlighted fields.', fields:envelope.errors },400,allowedOrigin);
+  body = envelope.values as RequestBody;
+
   // Reserved honeypot seam for basic automated-abuse filtering and future Turnstile integration.
   if (clean(body.company_website, 200)) {
     return json({ ok: true }, 200, allowedOrigin);
@@ -176,6 +139,15 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     return json({ ok: false, code: "CONSENT_REQUIRED", message: "Early-access consent is required." }, 400, allowedOrigin);
   }
 
+  const expanded = env.GROWTH_CRM_ENABLED === 'true' || APPLICATION_FIELDS.some(field => Object.hasOwn(body,field));
+  let application: Application | null = null;
+  if (expanded) {
+    const checked = validateApplication(body);
+    if (Object.keys(checked.errors).length) return json({ok:false,code:'VALIDATION_ERROR',message:'Check the highlighted fields.',fields:checked.errors},400,allowedOrigin);
+    application = checked.values;
+    if (env.GROWTH_CRM_ENABLED !== 'true') return json({ok:false,code:'APPLICATION_STORAGE_UNAVAILABLE',message:'Applications are temporarily unavailable. Please try again later.'},503,allowedOrigin);
+  }
+
   const supabaseUrl = env.SUPABASE_URL?.replace(/\/$/, "");
   const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !serviceRoleKey) {
@@ -186,24 +158,26 @@ export async function onRequest(context: PagesContext): Promise<Response> {
 
   const requestedSource = clean(body.source, 80)?.replace(/-/g, "_") ?? "unknown";
   const source = isAcceptedEarlyAccessSource(requestedSource) ? requestedSource : "unknown";
-  const { user_agent: userAgent, ...attribution } = getAttribution(body, request);
-  const country = clean(request.headers.get("CF-IPCountry"), 2);
-  const device = deviceFromUserAgent(userAgent);
+  const leadAttribution = getAttribution(body, request);
+  const {country, device} = geo(request);
   const rpcPayload: Record<string, string | boolean | null> = {
     p_email: normalizedEmail,
     p_early_access_consent: true,
     p_source: source,
-    p_locale: attribution.locale,
-    p_utm_source: attribution.utm_source,
-    p_utm_medium: attribution.utm_medium,
-    p_utm_campaign: attribution.utm_campaign,
-    p_referrer: attribution.referrer,
+    p_locale: leadAttribution.locale,
+    p_utm_source: leadAttribution.utm_source,
+    p_utm_medium: leadAttribution.utm_medium,
+    p_utm_campaign: leadAttribution.utm_campaign,
+    p_referrer: leadAttribution.referrer,
     p_country: country,
     p_device: device,
   };
 
   try {
-    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/submit_early_access_lead`, {
+    const growth = env.GROWTH_CRM_ENABLED === 'true';
+    const measured = businessTraffic(request, env, body as Record<string, unknown>);
+    const analytics = measured ? growthContext(body.analytics) : null;
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${growth ? 'submit_early_access_growth_v1' : 'submit_early_access_lead'}`, {
       method: "POST",
       headers: {
         apikey: serviceRoleKey,
@@ -212,13 +186,12 @@ export async function onRequest(context: PagesContext): Promise<Response> {
         "Content-Profile": "api",
         "Accept-Profile": "api",
       },
-      body: JSON.stringify(rpcPayload),
+      body: JSON.stringify(growth ? { p_lead: { ...rpcPayload, ...application, channel: leadAttribution.channel }, p_context: analytics, p_excluded: !productionTraffic(request, env, body as Record<string, unknown>) } : rpcPayload),
     });
 
     if (!response.ok) {
-      const supabaseBody = await response.text();
-      console.error("[MIRA] Early-access storage request failed.", development ? { supabaseStatus: response.status, supabaseResponseBody: supabaseBody } : { status: response.status });
-      return json({ ok: false, code: "STORAGE_ERROR", message: "We couldn’t save your request. Please try again.", ...(development ? { debug: { reason: "SUPABASE_ERROR", status: response.status, responseBody: supabaseBody } } : {}) }, 502, allowedOrigin);
+      console.error("[MIRA] Early-access storage request failed.", { status: response.status });
+      return json({ ok: false, code: "STORAGE_ERROR", message: "We couldn’t save your request. Please try again.", ...(development ? { debug: { reason: "SUPABASE_ERROR", status: response.status } } : {}) }, 502, allowedOrigin);
     }
     const records = await response.json() as LeadRpcRecord[];
     const result = records[0];
@@ -227,8 +200,10 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       return json({ ok: false, code: "STORAGE_ERROR", message: "We couldn’t save your request. Please try again." }, 502, allowedOrigin);
     }
     if (result.inserted) {
-      await sendNotifications(env, {
+      const notification = sendNotifications(env, {
         id: result.lead_id,
+        source,
+        company: result.company, role: result.role, team_size: result.team_size, name: result.name, crm: result.crm, call_recording: result.call_recording, goal: result.goal, last_contact_at: result.last_contact_at,
         email: result.email,
         created_at: result.created_at,
         country: result.country,
@@ -238,11 +213,12 @@ export async function onRequest(context: PagesContext): Promise<Response> {
         utm_campaign: result.utm_campaign,
         referrer: result.referrer,
       });
+      if (context.waitUntil) context.waitUntil(notification);
+      else await notification;
     }
     return json({ ok: true }, 200, allowedOrigin);
   } catch (error) {
-    const detail = error instanceof Error ? { name: error.name, message: error.message } : { message: String(error) };
-    console.error("[MIRA] Early-access storage request could not be completed.", development ? detail : undefined);
-    return json({ ok: false, code: "STORAGE_ERROR", message: "We couldn’t save your request. Please try again.", ...(development ? { debug: { reason: "SUPABASE_NETWORK_ERROR", ...detail } } : {}) }, 502, allowedOrigin);
+    console.error("[MIRA] Early-access storage request could not be completed.");
+    return json({ ok: false, code: "STORAGE_ERROR", message: "We couldn’t save your request. Please try again.", ...(development ? { debug: { reason: "SUPABASE_NETWORK_ERROR" } } : {}) }, 502, allowedOrigin);
   }
 }

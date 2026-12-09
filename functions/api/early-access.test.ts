@@ -130,8 +130,7 @@ test("early-access backend hardening", async (t) => {
 
   await t.test("keeps the real frontend vocabulary synchronized with the shared active contract", () => {
     const expected = [
-      "header", "mobile_header", "hero", "product_preview", "comparison",
-      "organization_cta", "organization_cta_design_partner", "final_cta",
+      "header", "mobile_header", "hero", "organization_cta_design_partner",
       "final_cta_design_partner", "faq", "mobile_sticky",
     ];
     assert.deepEqual([...ACTIVE_EARLY_ACCESS_SOURCES], expected);
