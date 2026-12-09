@@ -8,6 +8,10 @@ const INVALID_LINK = 'This password link is invalid, expired or already used. Re
 const GENERIC_REQUEST = 'If this address is authorized, a password link will arrive. Check your inbox or request a new link later.';
 type Ticket = { token:string; userId:string; updatedAt:string; nonce:string; expires:number };
 type PasswordContext = AdminContext & { waitUntil?: (work:Promise<unknown>)=>void };
+class AuthRedirectError extends Error {
+  status:number;
+  constructor(status:number){super('AUTH_REDIRECT_REJECTED');this.status=status;}
+}
 const encode = (v:Uint8Array) => btoa(String.fromCharCode(...v)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const decode = (v:string) => Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const cookie = (value:string,age=LIFETIME) => `${COOKIE}=${value}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${age}`;
@@ -58,7 +62,15 @@ export async function onRequest(context:PasswordContext):Promise<Response> {
   const cfg=config(env);if(!cfg)return result({error:'Password recovery is temporarily unavailable.'},503);
   async function auth(path:string,method='GET',body?:unknown,token?:string) {
     const control=new AbortController(),timer=setTimeout(()=>control.abort(),6500);
-    try{return await fetch(`${cfg!.url}/auth/v1/${path}`,{method,redirect:'error',signal:control.signal,headers:{apikey:cfg!.key,'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});}finally{clearTimeout(timer);}
+    try{
+      // Manual works on pre-2026-12-22 Workers without a compatibility flag; never forward credentials.
+      const response=await fetch(`${cfg!.url}/auth/v1/${path}`,{method,redirect:'manual',signal:control.signal,headers:{apikey:cfg!.key,'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+      if(response.status>=300&&response.status<400){
+        try{await response.body?.cancel();}catch{/* Reject even if discarding the body fails. */}
+        throw new AuthRedirectError(response.status);
+      }
+      return response;
+    }finally{clearTimeout(timer);}
   }
   async function verified(token:string) {
     const r=await auth('user','GET',undefined,token);if(r.status>=500||r.status===429)throw Error('AUTH_UNAVAILABLE');if(!r.ok)return null;
@@ -91,7 +103,10 @@ export async function onRequest(context:PasswordContext):Promise<Response> {
         try{
           const response=await auth(`recover?redirect_to=${encodeURIComponent(PASSWORD_REDIRECT)}`,'POST',{email});
           diagnostic(response.ok?'provider_accepted':'provider_rejected',response.status);
-        }catch(error){diagnostic(error instanceof DOMException&&['AbortError','TimeoutError'].includes(error.name)?'timeout':'transport_failure');}
+        }catch(error){
+          if(error instanceof AuthRedirectError)diagnostic('provider_rejected',error.status);
+          else diagnostic(error instanceof DOMException&&['AbortError','TimeoutError'].includes(error.name)?'timeout':'transport_failure');
+        }
       };
       // Uniform response: existing Pages lifetime hook keeps email I/O out of the observable request path.
       if(context.waitUntil)context.waitUntil(work());else await work();
