@@ -22,7 +22,8 @@ test('review SQL: real PostgreSQL semantics, measured cohorts, companies, privac
   await query('select api.update_growth_lead_v1($1,$2,$3)',[first.lead_id,'interview_scheduled','Keep this note']);
   await query('select api.update_growth_lead_v1($1,$2,$3)',[first.lead_id,'design_partner',null]);
   await query('select api.update_growth_lead_v1($1,$2,$3)',[first.lead_id,'pilot',null]);
-  const repeat=await submit({...lead,p_email:'FOUNDER@ACME.TEST',p_utm_source:'google'}, {...context,attempt_id:randomUUID()});assert.equal(repeat.inserted,false);
+  const repeatContext={...context,attempt_id:randomUUID()}; await event('form_open',repeatContext);
+  const repeat=await submit({...lead,p_email:'FOUNDER@ACME.TEST',p_utm_source:'google'}, repeatContext);assert.equal(repeat.inserted,false);
   const secondContext={...context,attempt_id:randomUUID()}; await event('form_open',secondContext);
   await submit({...lead,p_email:'colleague@acme.test'},secondContext);
   await submit({...lead,p_email:'visitor@gmail.com'},null);
@@ -33,7 +34,7 @@ test('review SQL: real PostgreSQL semantics, measured cohorts, companies, privac
   let r=await report();
   assert.equal(r.funnel.visits,1); assert.equal(r.funnel.page_views,1);assert.equal(r.funnel.submissions,2);assert.equal(r.funnel.form_errors,1);
   assert.equal(r.funnel.new_leads,2);assert.equal(r.funnel.repeat_submissions,1);
-  assert.equal(r.funnel.visit_to_lead,1);assert.equal(r.funnel.form_open_to_lead,1);
+  assert.equal(r.funnel.visit_to_lead,1);assert.equal(r.funnel.form_open_to_lead,2/3);
   assert.equal(r.company_summary.identified_companies,1);assert.equal(r.companies[0].contacts,2);
   assert.equal(r.company_summary.public_or_unknown_contacts,1);assert.equal(r.company_summary.company_to_pilot,1);assert.equal(r.company_summary.company_to_meeting,1);assert.equal(r.company_summary.company_to_design_partner,1);
   const empty=await report('Google'); assert.equal(empty.funnel.visits,0);assert.equal(empty.funnel.visit_to_lead,null);assert.equal(empty.company_summary.company_to_pilot,null);

@@ -3,6 +3,7 @@ import { CHANNELS, UUID, companyDomain } from '../../shared/growth.ts';
 
 type Api = (path: string, init?: RequestInit) => Promise<Response>;
 type Report = {
+  quality?: {visits_missing_page_view:number;attempts_missing_form_open:number;visit_rate_available:boolean;attempt_rate_available:boolean};
   coverage_from:string; funnel: Record<string, number | null>;
   segments: {dimension:string;label:string;visits:number;converted_visits:number;conversion:number|null}[];
   ctas: {cta:string;opens:number;converted:number;conversion:number|null}[];
@@ -35,8 +36,9 @@ export function GrowthPanels({tab,api}:{tab:'funnel'|'companies';api:Api}) {
     {error&&<p className="admin-error" role="alert">{error} Metrics are N/A, not zero.</p>}
     {busy&&<p role="status">Loading report…</p>}
     {report&&<p className="admin-explainer">Anonymous measurement coverage starts {new Date(report.coverage_from).toLocaleString()}. Counts before coverage are unavailable; selected cohorts overlapping coverage are partial.</p>}
+    {tab==='funnel'&&report?.quality&&(!report.quality.visit_rate_available||!report.quality.attempt_rate_available)&&<p className="admin-error" role="status">Incomplete event delivery: {report.quality.visits_missing_page_view} visits missing page views; {report.quality.attempts_missing_form_open} attempts missing form opens. Affected conversion rates are N/A until the missing events arrive. Counts show only received, measured events.</p>}
     {tab==='funnel'?<>
-      <p className="admin-explainer">First-party measured visits, separate from Cloudflare Web Analytics. A visit is one in-memory page load, observed for at most 30 minutes; reloading starts another visit. Actions after the window expires are not correlated. No historical funnel is inferred. All outcomes use the selected visit-start cohort and its first-touch channel/campaign.</p>
+      <p className="admin-explainer">First-party measured visits, separate from Cloudflare Web Analytics. A visit is one in-memory page load, observed for at most 30 minutes; reloading starts another visit. Actions after the window expires are not correlated. No historical funnel is inferred. All outcomes use the selected first-server-receipt visit cohort and its first-touch channel/campaign.</p>
       <div className="admin-cards">{Object.entries(metrics).map(([key,label])=><article key={key}><span>{label}</span><strong>{f?.[key]??'N/A'}</strong></article>)}</div>
       <div className="admin-cards admin-ratios"><article><span>Visit → new lead</span><strong>{percent(f?.visit_to_lead)}</strong><small>Distinct converted visits / measured visits</small></article><article><span>Form open → new lead</span><strong>{percent(f?.form_open_to_lead)}</strong><small>Opened attempts with a new lead / opened attempts</small></article></div>
       <p className="admin-explainer">Abandonment: opened attempts without a successful new or repeat submission after 30 minutes. Errors and retries remain separate actions. Cohorts younger than 30 minutes are still incomplete. Zero or unavailable denominators produce N/A.</p>

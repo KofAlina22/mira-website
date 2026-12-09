@@ -16,11 +16,11 @@ Public business metrics require the exact `https://ai-mira.tech` origin and prod
 
 Acquisition channel is independent of CTA placement (`source`). Sanitized UTM source/medium/campaign are bounded to 120/120/160 characters and accept only letters, digits, spaces, `_`, `-`, `.`. Email-like and URL-like tags are dropped. Referrers are HTTP(S) **origin only**: no credentials, paths, fragments or query strings. Known explicit LinkedIn/Google source tags take precedence, other explicit tags are Campaign; otherwise known referrer hosts map to LinkedIn/Google, other external origins to Referral, and absent/internal referrers to Direct. Unknown historical acquisition is Other rather than invented Direct. Country is a Cloudflare country code; device is a coarse category. Raw UA and IP are not stored.
 
-Anonymous visits retain their first attribution. A separate private `first_touch` row preserves the first consented contact's acquisition fields; the existing lead RPC may continue its established last-nonempty repeat-submission attribution behavior. The CRM selected-lead view shows both. Historic lead values are not overwritten or retroactively interpreted as historical visits. No historical funnel is backfilled. Coverage begins at activation and rolls forward with retention; partial coverage is explicitly displayed.
+Anonymous visits retain attribution from first server receipt. A separate private `first_touch` row preserves the first consented contact's acquisition fields; the existing lead RPC may continue its established last-nonempty repeat-submission attribution behavior. The CRM selected-lead view shows both. Historic lead values are not overwritten or retroactively interpreted as historical visits. No historical funnel is backfilled. Coverage begins at activation and rolls forward with retention; partial coverage is explicitly displayed.
 
 ## Funnel definitions
 
-Date filters select visit **start** in UTC (inclusive dates, at most 31 days), and the visit's first channel. Events/outcomes belong to that visit's 30-minute observation window even across midnight. Cohorts younger than 30 minutes are incomplete.
+Date filters select visit **first server receipt** in UTC (inclusive dates, at most 31 days), and the visit's first channel. Events/outcomes belong to that visit's 30-minute observation window even across midnight. Cohorts younger than 30 minutes are incomplete.
 
 - Visits: distinct visit IDs with a measured page_view. Page views: distinct measured page IDs in those visits.
 - Clicks, opens, starts, consent views, submit attempts, errors, closes and declines: deduplicated corresponding events in that same measured visit cohort.
@@ -30,6 +30,7 @@ Date filters select visit **start** in UTC (inclusive dates, at most 31 days), a
 - CTA conversion: converted opened attempts / opened attempts at that placement.
 - Channel/campaign conversion and UTC daily trends: converted visits / measured visits, grouped on first-visit attributes or visit-start date. Untagged campaigns remain explicitly untagged.
 - Abandonment: opened attempts without any successful new/repeat submission, observed for at least 30 minutes. An error alone is not abandonment. Declines/closes are shown independently and may overlap abandonment.
+- Known missing page_view/form_open events now produce quality counters and make affected rates **N/A** until late events reconcile. Undetectable total event loss can still undercount best-effort measurement.
 - All rates with zero/unavailable denominators are null → **N/A**. Lead distribution is labelled distribution, never conversion. These denominators must never be mixed with Cloudflare Web Analytics counts.
 
 ## Companies and leads
@@ -50,7 +51,7 @@ Each provider independently records `attempted` then `provider_accepted` or `pro
 
 ## Migration ownership / exact review artifact
 
-The existing docs identify MIRA platform Alembic revision `d8e9f0a1b2c3` as owner of the reviewed Data API contract. **Do not apply website migrations directly to Production.** `docs/sql/growth-analytics-v1.sql` is the complete SQL review artifact to port into that existing chain, after reconciling the live insertion RPC signature and ownership. It has been executed against PostgreSQL in-process with a clearly labelled test double for the externally owned existing RPC, not against the live database.
+The actual platform source at `a541dde86259f1fa8a9c208aab593b3904534041` defines the legacy Data API in `d8e9f0a1b2c3`; its source migration head is `b7c8d9e0f1a2`. A new forward revision must follow that head and extend the platform security manifest, not branch from d8. See [RELEASE_GATE.md](RELEASE_GATE.md) for the pinned chain and unresolved activation dependencies. **Do not apply website migrations directly to Production.** `docs/sql/growth-analytics-v1.sql` is the complete SQL review artifact to port into that existing chain, after reconciling the live insertion RPC signature and ownership. It has been executed against PostgreSQL in-process with a provenance-labelled exact SQL excerpt of the actual platform-owned insertion RPC, not against the live database.
 
 It adds a private `mira_growth` schema for anonymous visits/events, contact first-touch, conversion deletion links, notification outcomes, coverage start and lifecycle milestones, plus the `pilot` constraint extension. All tables have RLS; PUBLIC/anon/authenticated/service_role receive **no base-table grants**. Security-definer functions use an empty search_path. Only reviewed `api` RPCs are granted to service_role:
 
@@ -69,16 +70,9 @@ The existing insertion RPC, base-table grants, exposed-schema allowlist (`api` o
 
 Raw anonymous visits/events and private conversion links: at most **30 days**; notification outcome diagnostics: **90 days**. Run `api.purge_growth_v1()` daily from the **existing platform maintenance schedule**, not a new worker/queue. Activation is blocked until that owner confirms the schedule. The UI states the rolling coverage window. Contact first-touch/milestones follow the existing Privacy Notice's up-to-24-months-after-last-contact policy and cascade on contact deletion. Deleting a lead also removes its associated conversion events and notification records. Remaining non-identifying shared visit/page events expire within 30 days. A specifically identified synthetic test visit can be deleted from `mira_growth.visits` by the authorized platform operator to remove its entire event cohort; never expose a public deletion endpoint. Review the updated website Privacy Notice before activation.
 
-## Exact Cloudflare activation changes (after approval only)
+## Activation and rollback
 
-1. Reconcile/apply the reviewed SQL via the existing platform migration chain; verify RPC grants, RLS, status transition trigger and daily purge. No extra project/database/service or browser service-role binding.
-2. Keep existing SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ADMIN_EMAILS, RESEND_API_KEY, LEAD_NOTIFICATION_FROM and bot token. No additional Production secrets are requested.
-3. Set server runtime **GROWTH_CRM_ENABLED=true** only after all growth RPCs exist. With it absent/false, legacy lead/list/update/CSV RPCs remain used.
-4. Set server runtime **GROWTH_ANALYTICS_ENABLED=true** and build variable **VITE_GROWTH_ANALYTICS_ENABLED=true**, production context only. Rebuild the Pages artifact. Preview and localhost remain excluded even if misconfigured true; keep both flags false there. The event endpoint never accepts an alternate preview origin.
-5. Keep **EARLY_ACCESS_ALLOWED_ORIGIN=https://ai-mira.tech**. Set **LEAD_NOTIFICATION_EMAIL=hello@ai-mira.tech,s.kofanov@ai-mira.tech**. Set the existing **TELEGRAM_CHAT_ID** to the verified private group ID only after founders approve membership and destination. Do not change ADMIN_EMAILS or replace founders' personal logins.
-6. Ensure existing WAF limits cover `/api/events`; preserve the existing Cloudflare Web Analytics deployment. No Cloudflare Web Analytics query API or fabricated dashboard values are added.
-7. Public routing uses the existing physical multi-page build (`/`, `/admin/leads`, `/security`, `/privacy`, `/terms`). The invalid catch-all rewrite to `/index.html` is removed; Pages' clean-URL resolution retains opaque query parameters. No deployment redesign.
-8. Disable the two analytics flags to stop collection; disable GROWTH_CRM_ENABLED to return to legacy RPC paths. Preserve stored data for the approved retention/deletion path. Do not drop tables as an improvised rollback.
+Use the **single authoritative [release-gate activation checklist](RELEASE_GATE.md#single-activation-checklist--owner-approved-execution-only)**. It includes the exact source migration dependency, manifest/RPC requirements, unresolved parallel-form contract, existing maintenance job evidence, Telegram group-ID prerequisite, two email recipients, flags, rollback and the separately approved real test. No live changes are authorized by this document.
 
 ## Bounded validation and remaining real checks
 
@@ -86,4 +80,4 @@ Raw anonymous visits/events and private conversion links: at most **30 days**; n
 - `npm run test:growth`: pure tracker, ingress/privacy/auth/notifications and PostgreSQL SQL-contract tests. PGlite is an ephemeral in-process PostgreSQL engine, not persistent test infrastructure.
 - `VITE_GROWTH_ANALYTICS_ENABLED=true npm run build`, then `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:growth:browser` in Cloud (or install Playwright Chromium locally). Browser tests intercept every request, use the real React UI/Functions/SQL contract with test-only provider/Auth doubles, and send no real notifications. Screenshots under `artifacts/` contain synthetic records only.
 
-Before calling this production-ready, after separately approved deployment perform one bounded real synthetic test using the existing infrastructure: one consented record + case-insensitive repeat; inspect server insertion/dedup, measured funnel definitions and synthetic exclusion, domain grouping, Resend acceptance for both founders (and actual inbox delivery separately), Telegram private-group message/privacy/button, both founders' authorized deep-link access and denied outsider access. Explicitly marked test traffic is excluded from business metrics, so do not demand it raise production conversion counters; verify exclusion and the correlated flow in the local automated test. Record the synthetic lead/visit IDs from the controlled test and ask the authorized existing platform operator to remove the contact and associated synthetic cohort through the approved deletion path. Do not remove unrelated visits or claim provider success proves delivery. No real check, live configuration change or deployment has been performed by this branch.
+Remaining real checks and cleanup must follow A9–A11 of the single [release-gate checklist](RELEASE_GATE.md). Local test success is not live RPC, provider delivery, maintenance or legal approval evidence.

@@ -1,4 +1,7 @@
--- REVIEW CONTRACT ONLY. Port into the platform-owned Alembic chain after d8e9f0a1b2c3.
+-- REVIEW CONTRACT ONLY. Source reviewed at platform commit a541dde86259f1fa8a9c208aab593b3904534041.
+-- Add a platform-owned forward revision after b7c8d9e0f1a2 (source head), not a new branch at d8e9f0a1b2c3.
+-- Rebase that dependency if the platform head advances. A new revision ID is assigned by its owner.
+-- Extend the platform security manifest/verification for these RPCs; preserve the historical d8/f0 seals.
 -- Never apply from website CI. Existing api RPCs must exist with their reviewed signatures.
 begin;
 create schema if not exists mira_growth;
@@ -49,6 +52,9 @@ create function mira_growth.capture_milestone() returns trigger language plpgsql
 begin
   insert into mira_growth.milestones(lead_id,stage) values(new.id,new.status) on conflict do nothing;
   return new;
+exception when others then
+  -- Optional CRM telemetry must not roll back the existing insertion/update RPC.
+  return new;
 end $$;
 create trigger growth_milestone after insert or update of status on public.early_access_leads
   for each row execute function mira_growth.capture_milestone();
@@ -77,7 +83,7 @@ begin
     values(v,p_event->>'channel',left(p_event->>'utm_source',120),left(p_event->>'utm_medium',120),left(p_event->>'utm_campaign',160),left(p_event->>'referrer',255),left(p_event->>'country',2),coalesce(p_event->>'device','Unknown')) on conflict do nothing;
   select started_at into created from mira_growth.visits where id=v;
   if clock_timestamp() > created + interval '30 minutes' then return; end if;
-  if (select count(*) from mira_growth.events where visit_id=v) >= 500 then return; end if;
+  if not p_server and (select count(*) from mira_growth.events where visit_id=v) >= 500 then return; end if;
   insert into mira_growth.events(event_id,visit_id,page_id,attempt_id,name,cta,path)
     values((p_event->>'event_id')::uuid,v,(p_event->>'page_id')::uuid,a,n,left(coalesce(p_event->>'source','unknown'),80),p_event->>'path') on conflict do nothing;
 end $$;
@@ -134,17 +140,24 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare result jsonb;
 begin
   if p_from is null or p_to is null or p_to < p_from or p_to-p_from>30 or p_to>(clock_timestamp() at time zone 'UTC')::date or p_company_page<1 then raise exception 'Invalid report range'; end if;
-  with cohort as (
+  with scoped as (
     select v.* from mira_growth.visits v where v.started_at >= p_from::timestamp at time zone 'UTC'
       and v.started_at < (p_to+1)::timestamp at time zone 'UTC' and (p_channel is null or v.channel=p_channel)
-      and exists(select 1 from mira_growth.events e where e.visit_id=v.id and e.name='page_view')
+  ), cohort as (
+    select v.* from scoped v where exists(select 1 from mira_growth.events e where e.visit_id=v.id and e.name='page_view')
   ), ev as (select e.*,v.channel,v.utm_campaign,v.started_at from mira_growth.events e join cohort v on v.id=e.visit_id),
+  gaps as (
+    select count(*) filter(where not exists(select 1 from mira_growth.events e where e.visit_id=v.id and e.name='page_view')) missing_pages,
+      (select count(*) from (select e.visit_id,e.attempt_id from mira_growth.events e join scoped s on s.id=e.visit_id
+        where e.attempt_id is not null and e.name <> 'page_view' group by e.visit_id,e.attempt_id
+        having not bool_or(e.name='form_open')) a) missing_opens from scoped v
+  ),
   attempts as (
     select visit_id,attempt_id,max(cta) filter(where name='form_open') cta,
       bool_or(name='form_open') opened,bool_or(name='lead_created') converted,
       bool_or(name in ('lead_created','repeat_submission')) succeeded,
       bool_or(name='consent_declined') declined,min(occurred_at) opened_at
-    from ev where attempt_id is not null group by visit_id,attempt_id
+    from ev where attempt_id is not null and name <> 'page_view' group by visit_id,attempt_id
   ), summary as (
     select count(*) filter(where name='page_view') page_views,
       count(*) filter(where name='design_partner_click') cta_clicks,
@@ -182,14 +195,16 @@ begin
   ), company_counts as (select count(*) identified_companies,count(*) filter(where meeting) meetings,count(*) filter(where design_partner) design_partners,count(*) filter(where pilot) pilots from companies)
   select jsonb_build_object(
     'measurement','first_party','retention_days',30,'coverage_from',(select greatest(measurement_started_at,clock_timestamp()-interval '30 days') from mira_growth.settings),'from',p_from,'to',p_to,'channel',p_channel,
+    'quality',(select jsonb_build_object('visits_missing_page_view',missing_pages,'attempts_missing_form_open',missing_opens,
+      'visit_rate_available',missing_pages=0,'attempt_rate_available',missing_pages=0 and missing_opens=0) from gaps),
     'funnel',(select to_jsonb(s)||jsonb_build_object('visits',(select count(*) from cohort),
       'converted_open_attempts',(select count(*) from attempts where opened and converted),
       'abandoned_attempts',(select count(*) from attempts where opened and not succeeded and opened_at<clock_timestamp()-interval '30 minutes'),
-      'visit_to_lead',converted_visits::numeric/nullif((select count(*) from cohort),0),
-      'form_open_to_lead',(select count(*) from attempts where opened and converted)::numeric/nullif((select count(*) from attempts where opened),0)) from summary s),
-    'segments',coalesce((select jsonb_agg(to_jsonb(s)||jsonb_build_object('conversion',converted_visits::numeric/nullif(visits,0)) order by dimension,label) from segments s),'[]'::jsonb),
-    'ctas',coalesce((select jsonb_agg(to_jsonb(s)||jsonb_build_object('conversion',converted::numeric/nullif(opens,0))) from (select cta,count(*) filter(where opened) opens,count(*) filter(where opened and converted) converted from attempts group by cta) s),'[]'::jsonb),
-    'trends',coalesce((select jsonb_agg(to_jsonb(t)||jsonb_build_object('conversion',converted_visits::numeric/nullif(visits,0)) order by t."day") from trends t),'[]'::jsonb),
+      'visit_to_lead',case when (select missing_pages=0 from gaps) then converted_visits::numeric/nullif((select count(*) from cohort),0) end,
+      'form_open_to_lead',case when (select missing_pages=0 and missing_opens=0 from gaps) then (select count(*) from attempts where opened and converted)::numeric/nullif((select count(*) from attempts where opened),0) end) from summary s),
+    'segments',coalesce((select jsonb_agg(to_jsonb(s)||jsonb_build_object('conversion',case when (select missing_pages=0 from gaps) then converted_visits::numeric/nullif(visits,0) end) order by dimension,label) from segments s),'[]'::jsonb),
+    'ctas',coalesce((select jsonb_agg(to_jsonb(s)||jsonb_build_object('conversion',case when (select missing_pages=0 and missing_opens=0 from gaps) then converted::numeric/nullif(opens,0) end)) from (select cta,count(*) filter(where opened) opens,count(*) filter(where opened and converted) converted from attempts group by cta) s),'[]'::jsonb),
+    'trends',coalesce((select jsonb_agg(to_jsonb(t)||jsonb_build_object('conversion',case when (select missing_pages=0 from gaps) then converted_visits::numeric/nullif(visits,0) end) order by t."day") from trends t),'[]'::jsonb),
     'company_summary',(select to_jsonb(s)||jsonb_build_object('company_to_meeting',meetings::numeric/nullif(identified_companies,0),'company_to_design_partner',design_partners::numeric/nullif(identified_companies,0),'company_to_pilot',pilots::numeric/nullif(identified_companies,0),
       'public_or_unknown_contacts',(select count(*) from contacts c where domain is null and created_at>=p_from::timestamp at time zone 'UTC' and created_at<(p_to+1)::timestamp at time zone 'UTC' and (p_channel is null or c.channel=p_channel))) from company_counts s),
     'company_page',p_company_page,'company_pages',greatest(1,ceil((select count(*) from companies)/50.0)),
