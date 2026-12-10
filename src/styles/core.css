@@ -179,3 +179,4 @@ body{font-family:Geist,Inter,system-ui,sans-serif;background:var(--c-bg);color:v
 .core-ui .trust-page aside p{font-size:15px;color:var(--c-ink2)}
 @media(max-width:760px){.core-ui .trust-page{width:calc(100% - 40px);padding:64px 0 96px}.core-ui .trust-page h1{font-size:44px}.core-ui .trust-page>header>p:last-child{font-size:17px}.core-ui .trust-page__sections section{grid-template-columns:1fr;gap:12px;padding:28px 0}}
 .early-access-dialog p a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.trust-page__sections ul{margin:0;padding-left:1.1em;list-style:disc}.trust-page__sections li+li{margin-top:8px}.trust-page__sections li::marker{color:var(--c-violet)}
