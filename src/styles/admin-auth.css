@@ -1,0 +1,116 @@
+/* Auth-only layout; colors, typography and buttons reuse the public MIRA system. */
+.crm-auth {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-family: inherit;
+}
+
+.crm-auth > form {
+  width: min(440px, 100%);
+  padding: 36px;
+  border: 1px solid var(--c-line);
+  border-radius: 16px;
+  background: var(--white);
+}
+
+.crm-auth img {
+  display: block;
+  width: 128px;
+  height: auto;
+  margin-bottom: 24px;
+}
+
+.crm-auth .c-eyebrow {
+  margin: 0 0 12px;
+}
+
+.crm-auth h1 {
+  margin: 0 0 12px;
+  color: var(--c-ink);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+
+.crm-auth form > p:not(.c-eyebrow) {
+  margin: 0 0 24px;
+  color: var(--c-mute);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.crm-auth label {
+  display: block;
+  margin-bottom: 16px;
+  color: var(--c-ink2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.crm-auth input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 11px 13px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.crm-auth input:focus {
+  border-color: var(--c-violet);
+}
+
+.crm-auth .c-btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+.crm-auth .c-btn--primary {
+  margin: 8px 0 12px;
+}
+
+.crm-auth .c-btn:disabled {
+  opacity: .46;
+  cursor: not-allowed;
+}
+
+.crm-auth .c-btn--primary:disabled:hover {
+  background: var(--c-ink);
+}
+
+.crm-auth .crm-auth__home {
+  margin-top: 12px;
+  color: var(--c-mute);
+  font-size: 13px;
+}
+
+.crm-auth .crm-auth__home:hover {
+  color: var(--c-violet);
+}
+
+.crm-auth__error {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--c-no);
+  border-radius: 8px;
+  color: var(--c-no);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 520px) {
+  .crm-auth { padding: 16px; }
+  .crm-auth > form { padding: 28px 24px; }
+  .crm-auth h1 { font-size: 26px; }
+}
