@@ -71,19 +71,12 @@ export function CoreProblem() {
   );
 }
 
-const steps = [
-  ["Share a recording", "Upload an approved session recording. Every participant must consent before analysis."],
-  ["The MIRA core analyses it", "MIRA is designed to show which trained skills were applied, which were not — and where the data is insufficient to say."],
-  ["Get an evidence-linked report", "Each finding links to source quotes and, where available, timestamps, so your team can check it."],
-] as const;
-
 export function HowItWorks() {
   return (
     <section className="c-section" id="how">
       <div className="c-wrap">
         <Reveal><p className="c-eyebrow">How it works</p><h2>From a recorded session to findings you can verify.</h2></Reveal>
         <Story />
-        {false && <ol className="c-steps">{steps.map(([title, text], index) => <Reveal key={title} className="c-step" delay={index * 60}><span className="c-mono">Step {index + 1}</span><h3>{title}</h3><p>{text}</p></Reveal>)}</ol>}
       </div>
     </section>
   );

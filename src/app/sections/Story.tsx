@@ -1,3 +1,5 @@
+import { useEffect, useRef, type CSSProperties } from "react";
+
 // Line-drawn story of how MIRA fits into work: training → real work → MIRA → manager → next sessions.
 // No real-time prompts and no deal promises (decision 11.12).
 
@@ -78,10 +80,34 @@ const scenes = [
 ] as const;
 
 export function Story() {
+  const root = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = root.current;
+    if (!list || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    list.querySelectorAll<HTMLElement>(".c-story__scene").forEach((scene) => {
+      let n = 0;
+      scene.querySelectorAll<SVGGeometryElement>(".c-draw:not(.c-faint) > *:not(text)").forEach((shape) => {
+        shape.setAttribute("pathLength", "1");
+        shape.style.setProperty("--o", String(n++));
+      });
+      let k = 0;
+      scene.querySelectorAll<SVGElement>(".c-chip, .c-dot, .c-svg-label, .c-faint").forEach((el) => el.style.setProperty("--k", String(k++)));
+    });
+    list.classList.add("is-anim");
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-drawn");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.45 });
+    list.querySelectorAll(".c-story__scene").forEach((scene) => observer.observe(scene));
+    return () => observer.disconnect();
+  }, []);
   return (
-    <ol className="c-story" aria-label="How MIRA fits into your team’s work">
-      {scenes.map(({ n, title, text, Art }) => (
-        <li key={n} className="c-story__scene">
+    <ol ref={root} className="c-story" aria-label="How MIRA fits into your team’s work">
+      {scenes.map(({ n, title, text, Art }, index) => (
+        <li key={n} className="c-story__scene" style={{ "--s": index } as CSSProperties}>
           <div className="c-story__art"><Art /></div>
           <div className="c-story__copy"><span className="c-mono">{n} · {title}</span><p>{text}</p></div>
         </li>
