@@ -129,7 +129,7 @@ export function DesignPartner() {
           <p className="c-eyebrow">Design partners</p>
           <h2>We’re looking for 3–5 design partners.</h2>
           <p className="c-intro">MIRA is in private MVP. Design partners use it on one programme or one sales motion and shape what we build next.</p>
-          <p className="c-partner__give"><strong>From your side:</strong> an executive sponsor, recordings shared with participants’ consent, and one review meeting.</p>
+          <p className="c-partner__give"><strong>From your side:</strong> an executive sponsor, access to your learning platform, participants’ consent, and one review meeting.</p>
           <a className="c-btn c-btn--primary" href="#early-access" onClick={(event) => { event.preventDefault(); openEarlyAccess("organization_cta_design_partner", event.currentTarget); }}>Become a design partner</a>
         </Reveal>
         <Reveal className="c-terms" delay={60}><dl>{terms.map(([label, value]) => <div key={label}><dt className="c-mono">{label}</dt><dd>{value}</dd></div>)}</dl></Reveal>
