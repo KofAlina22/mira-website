@@ -1,3 +1,4 @@
+import { useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight } from "lucide-react";
 import coreImage from "../../assets/mira-core.webp";
 import coreImageSmall from "../../assets/mira-core-640.webp";
@@ -88,10 +89,78 @@ export function HowItWorks() {
 }
 
 const findings = [
-  { status: "Applied", tone: "ok", skill: "Anchoring a first offer", time: "14:32" },
-  { status: "Not applied", tone: "no", skill: "Walk-away criteria", time: "41:18" },
-  { status: "Insufficient data", tone: "mid", skill: "Concession trading", time: "—" },
+  {
+    status: "Applied", tone: "ok", skill: "Anchoring a first offer", time: "14:32",
+    quote: <>“So if we open at forty, <mark>we set the frame before they name a number</mark> — and every concession is measured from there.”</>,
+    source: "Participant B · Role-play 2",
+  },
+  {
+    status: "Not applied", tone: "no", skill: "Walk-away criteria", time: "41:18",
+    quote: <>“Okay, if that’s really your final number, <mark>I think we can probably make it work</mark>.”</>,
+    source: "Participant B · Role-play 2",
+  },
+  {
+    status: "Insufficient data", tone: "mid", skill: "Concession trading", time: "—",
+    quote: null,
+    source: "Participant B · Role-play 2",
+  },
 ] as const;
+
+function ReportDemo() {
+  const [active, setActive] = useState(0);
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const item = findings[active];
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const keys: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+    let next = index;
+    if (event.key in keys) next = (index + keys[event.key] + findings.length) % findings.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = findings.length - 1;
+    else return;
+    event.preventDefault();
+    setActive(next);
+    tabs.current[next]?.focus();
+  };
+  return (
+    <div className="c-report__cols">
+      <div className="c-report__list" role="tablist" aria-label="Findings" aria-orientation="vertical">
+        {findings.map((finding, index) => (
+          <button
+            key={finding.skill}
+            ref={(el) => { tabs.current[index] = el; }}
+            type="button"
+            role="tab"
+            id={`report-tab-${index}`}
+            aria-selected={index === active}
+            aria-controls="report-evidence"
+            tabIndex={index === active ? 0 : -1}
+            className={index === active ? "is-selected" : undefined}
+            onClick={() => setActive(index)}
+            onKeyDown={(event) => onKeyDown(event, index)}
+          >
+            <span className={`c-status c-status--${finding.tone}`}>{finding.status}</span>
+            <span className="c-report__skill">{finding.skill}</span>
+            <span className="c-mono c-report__time">{finding.time}</span>
+          </button>
+        ))}
+      </div>
+      <div className="c-report__quote" role="tabpanel" id="report-evidence" aria-labelledby={`report-tab-${active}`} aria-live="polite">
+        {item.quote ? (
+          <>
+            <span className="c-mono">Source quote · {item.time}</span>
+            <blockquote>{item.quote}</blockquote>
+          </>
+        ) : (
+          <>
+            <span className="c-mono">No source quote</span>
+            <p className="c-report__empty">No moment in this recording is long enough to judge this skill. MIRA reports it as insufficient data instead of guessing.</p>
+          </>
+        )}
+        <span className="c-mono c-report__src">{item.source}</span>
+      </div>
+    </div>
+  );
+}
 
 export function SampleReport() {
   return (
@@ -100,18 +169,9 @@ export function SampleReport() {
         <Reveal><p className="c-eyebrow">Sample report</p><h2>A session report you can check.</h2><p className="c-intro">Findings point back to source quotes, so sales and L&amp;D leaders can verify them instead of taking them on trust. Where the recording doesn’t support a conclusion, MIRA is designed to say so.</p></Reveal>
         <Reveal className="c-report" delay={60}>
           <div className="c-report__bar"><strong>Negotiation module 3 · Session report</strong><span className="c-mono">Illustration</span></div>
-          <div className="c-report__cols">
-            <ul className="c-report__list" aria-label="Findings">
-              {findings.map((item, index) => <li key={item.skill} className={index === 0 ? "is-selected" : undefined}><span className={`c-status c-status--${item.tone}`}>{item.status}</span><span className="c-report__skill">{item.skill}</span><span className="c-mono c-report__time">{item.time}</span></li>)}
-            </ul>
-            <div className="c-report__quote">
-              <span className="c-mono">Source quote · 14:32</span>
-              <blockquote>“So if we open at forty, <mark>we set the frame before they name a number</mark> — and every concession is measured from there.”</blockquote>
-              <span className="c-mono c-report__src">Participant B · Role-play 2</span>
-            </div>
-          </div>
+          <ReportDemo />
         </Reveal>
-        <p className="c-note">Illustration · not real data · private MVP</p>
+        <p className="c-note">Select a finding to see its evidence · illustration · not real data · private MVP</p>
       </div>
     </section>
   );
