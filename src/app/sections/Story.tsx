@@ -72,8 +72,8 @@ function NextSessions() {
 }
 
 const scenes = [
-  { n: "01", title: "Training", text: "Your team learns a skill, for example anchoring a first offer.", Art: Training },
-  { n: "02", title: "Real work", text: "A real conversation is recorded, with every participant’s consent.", Art: Work },
+  { n: "01", title: "Training", text: "Your team learns a skill in your LMS. In pilot, MIRA records the session automatically, with consent.", Art: Training },
+  { n: "02", title: "Real work", text: "Real conversations with customers are recorded with every participant’s consent. In pilot.", Art: Work },
   { n: "03", title: "MIRA core", text: "MIRA checks the recording against the trained skills: applied, not applied, or not enough evidence.", Art: CoreScene },
   { n: "04", title: "Manager", text: "The manager sees who needs support on which skill, with the quote behind it. In pilot.", Art: Manager },
   { n: "05", title: "Next sessions", text: "Later sessions show whether the skill now shows up. Deal-stage comparison: in pilot.", Art: NextSessions },

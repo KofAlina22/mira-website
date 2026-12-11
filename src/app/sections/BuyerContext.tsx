@@ -19,7 +19,7 @@ const content = {
     headline: "See what your sales training actually landed.",
     lead: "Sales teams invest in training, coaching and enablement. MIRA starts with the session itself: it is designed to show which trained skills were applied, which were not, and where the data is insufficient to say.",
     points: ["Skills applied in a training or coaching session", "Skills not applied", "Where the data is insufficient to say", "Where evidence can sharpen coaching priorities"],
-    closing: "MIRA is designed to analyse uploaded session recordings, shared only with participants’ consent. Analysis of customer calls and links to deal outcomes are in development.",
+    closing: "MIRA is designed to analyse training sessions recorded with participants’ consent. Analysis of customer calls and links to deal stages are in pilot.",
   },
 } as const;
 
