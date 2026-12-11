@@ -3,6 +3,7 @@ import coreImage from "../../assets/mira-core.webp";
 import coreImageSmall from "../../assets/mira-core-640.webp";
 import { openEarlyAccess } from "../components/early-access/EarlyAccessModal";
 import { Reveal } from "../components/ui/Reveal";
+import { Story } from "./Story";
 
 const ORBITS = [
   "M16 50 C25 18 74 16 84 49 C75 82 26 84 16 50",
@@ -81,7 +82,8 @@ export function HowItWorks() {
     <section className="c-section" id="how">
       <div className="c-wrap">
         <Reveal><p className="c-eyebrow">How it works</p><h2>From a recorded session to findings you can verify.</h2></Reveal>
-        <ol className="c-steps">{steps.map(([title, text], index) => <Reveal key={title} className="c-step" delay={index * 60}><span className="c-mono">Step {index + 1}</span><h3>{title}</h3><p>{text}</p></Reveal>)}</ol>
+        <Story />
+        {false && <ol className="c-steps">{steps.map(([title, text], index) => <Reveal key={title} className="c-step" delay={index * 60}><span className="c-mono">Step {index + 1}</span><h3>{title}</h3><p>{text}</p></Reveal>)}</ol>}
       </div>
     </section>
   );

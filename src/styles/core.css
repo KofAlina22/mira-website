@@ -194,3 +194,26 @@ body{font-family:Geist,Inter,system-ui,sans-serif;background:var(--c-bg);color:v
 .c-footer__legal{margin:40px 0 0;padding-top:18px;border-top:1px solid var(--c-line);font-family:var(--c-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--c-mute)}
 @media (max-width:860px){.c-footer__top{grid-template-columns:1fr;gap:32px}}
 @media (max-width:520px){.c-footer{width:calc(100% - 40px);padding-top:36px}.c-footer__cols{grid-template-columns:1fr 1fr;gap:28px 20px}.c-footer__cols>div:last-child{grid-column:1/-1}}
+
+/* Story (how-it-works line drawings, 11.12) */
+.c-story{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;margin:48px 0 0;padding:0;list-style:none;counter-reset:none}
+.c-story__scene{position:relative}
+.c-story__scene:not(:last-child)::after{content:"";position:absolute;top:34%;right:-16px;width:12px;height:1px;background:var(--c-line)}
+.c-story__art{aspect-ratio:200/140;border:1px solid var(--c-line);border-radius:14px;background:#fff;color:var(--c-ink2);display:grid;place-items:center;overflow:hidden}
+.c-story__art svg{width:100%;height:100%;display:block}
+.c-story__copy{padding-top:14px}
+.c-story__copy .c-mono{color:var(--c-violet)}
+.c-story__copy p{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--c-ink2)}
+.c-story .c-accent{color:var(--c-violet)}
+.c-story .c-faint{color:var(--c-quiet)}
+.c-story .c-rec circle{fill:var(--c-no)}
+.c-story .c-core-dot{fill:var(--c-violet);opacity:.9}
+.c-story .c-chip rect{fill:#fff;stroke:currentColor;stroke-width:1.4}
+.c-story .c-chip path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.c-story .c-chip--ok{color:var(--c-ok)}.c-story .c-chip--no{color:var(--c-no)}.c-story .c-chip--mid{color:var(--c-mid)}
+.c-story .c-dot{stroke-width:1.5}
+.c-story .c-dot--ok{fill:var(--c-ok);stroke:var(--c-ok)}.c-story .c-dot--no{fill:#fff;stroke:var(--c-no)}.c-story .c-dot--mid{fill:#fff;stroke:var(--c-mid);stroke-dasharray:2 3}
+@media (max-width:1100px){.c-story__copy p{font-size:13px}}
+@media (max-width:860px){.c-story{grid-template-columns:1fr;gap:14px}.c-story__scene{display:grid;grid-template-columns:128px 1fr;gap:16px;align-items:center;padding:0}.c-story__scene::after{display:none}.c-story__copy{padding-top:0}}
+@media (max-width:380px){.c-story__scene{grid-template-columns:104px 1fr;gap:12px}}
+.c-story .c-svg-label{font-family:var(--c-mono);font-size:7.5px;letter-spacing:.08em;fill:var(--c-mute)}
