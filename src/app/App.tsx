@@ -20,7 +20,7 @@ export default function App() {
   useEffect(() => {
     if (isAdmin || trustRoute || !("IntersectionObserver" in window)) return;
     // Hide the mobile sticky CTA while the hero or final CTA is on screen, so two identical buttons never stack.
-    const targets = [".c-hero .c-actions", ".c-final", ".site-footer"].map((selector) => document.querySelector(selector)).filter((el): el is Element => Boolean(el));
+    const targets = [".c-hero .c-actions", ".c-final", ".c-footer"].map((selector) => document.querySelector(selector)).filter((el): el is Element => Boolean(el));
     const visible = new Set<Element>();
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => { if (entry.isIntersecting) visible.add(entry.target); else visible.delete(entry.target); });

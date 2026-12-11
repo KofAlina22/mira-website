@@ -179,3 +179,18 @@ body{font-family:Geist,Inter,system-ui,sans-serif;background:var(--c-bg);color:v
 .core-ui .trust-page aside p{font-size:15px;color:var(--c-ink2)}
 @media(max-width:760px){.core-ui .trust-page{width:calc(100% - 40px);padding:64px 0 96px}.core-ui .trust-page h1{font-size:44px}.core-ui .trust-page>header>p:last-child{font-size:17px}.core-ui .trust-page__sections section{grid-template-columns:1fr;gap:12px;padding:28px 0}}
 .early-access-dialog p a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+
+/* Footer v2 (11.12) */
+.c-footer{width:min(1200px,calc(100% - 48px));margin:0 auto;padding:48px 0 28px;border-top:1px solid var(--c-line);color:var(--c-mute);font-size:14px}
+.c-footer__top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:48px}
+.c-footer__about p{max-width:300px;margin:16px 0 0;color:var(--c-ink2);line-height:1.55}
+.c-footer__status{display:inline-block;margin-top:14px;padding:4px 9px;border:1px solid var(--c-line);border-radius:999px;font-family:var(--c-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--c-mute)}
+.c-footer__cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.c-footer__cols>div{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.c-footer__cols h2{margin:0 0 4px;font-family:var(--c-mono);font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--c-mute)}
+.c-footer__cols a{color:var(--c-ink2);text-decoration:none;overflow-wrap:anywhere}
+.c-footer__cols a:hover{color:var(--c-ink);text-decoration:underline;text-underline-offset:3px}
+.c-footer__cols span{font-size:13px;color:var(--c-mute)}
+.c-footer__legal{margin:40px 0 0;padding-top:18px;border-top:1px solid var(--c-line);font-family:var(--c-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--c-mute)}
+@media (max-width:860px){.c-footer__top{grid-template-columns:1fr;gap:32px}}
+@media (max-width:520px){.c-footer{width:calc(100% - 40px);padding-top:36px}.c-footer__cols{grid-template-columns:1fr 1fr;gap:28px 20px}.c-footer__cols>div:last-child{grid-column:1/-1}}
