@@ -31,16 +31,22 @@ function Work() {
 }
 
 function CoreScene() {
+  // Four inputs (words, voice, video, written messages) converge in the core, then three statuses.
   return (
     <svg viewBox="0 0 200 140" aria-hidden="true">
-      <g {...S} className="c-draw c-accent" transform="translate(28 36) scale(0.68)">
+      <g {...S} className="c-draw"><rect x="8" y="12" width="24" height="15" rx="4" /><path d="M14 27 L13 32 L19 27" /><path d="M13 18 L27 18" /><path d="M13 22 L23 22" /></g>
+      <g {...S} className="c-draw"><path d="M10 50 L10 54" /><path d="M14 46 L14 58" /><path d="M18 49 L18 55" /><path d="M22 44 L22 60" /><path d="M26 48 L26 56" /><path d="M30 51 L30 53" /></g>
+      <g {...S} className="c-draw"><path d="M8 86 Q20 75 32 86 Q20 97 8 86 Z" /><circle cx="20" cy="86" r="3.5" /></g>
+      <g {...S} className="c-draw"><rect x="8" y="108" width="24" height="16" rx="2.5" /><path d="M8 110 L20 118 L32 110" /></g>
+      <g {...S} className="c-draw c-accent"><path d="M38 20 C56 20 60 62 70 66" /><path d="M38 52 C52 52 60 64 68 68" /><path d="M38 86 C52 86 60 76 68 72" /><path d="M38 116 C56 116 60 78 70 74" /></g>
+      <g {...S} className="c-draw c-accent" transform="translate(64 47) scale(0.46)">
         <path d="M16 50 C25 18 74 16 84 49 C75 82 26 84 16 50" /><path d="M22 30 C43 14 76 33 76 57 C62 82 29 75 22 30" /><path d="M23 69 C35 34 65 25 81 45 C75 70 48 86 23 69" /><path d="M33 17 C62 27 76 52 61 79 C35 77 19 48 33 17" />
       </g>
-      <circle cx="62" cy="70" r="7" className="c-core-dot" />
-      <g {...S} className="c-draw"><path d="M92 70 L118 70" /><path d="M118 34 L118 106" /><path d="M118 34 L128 34" /><path d="M118 70 L128 70" /><path d="M118 106 L128 106" /></g>
-      <g className="c-chip c-chip--ok"><rect x="132" y="25" width="56" height="18" rx="9" /><path d="M141 34 L145 38 L152 30" /></g>
-      <g className="c-chip c-chip--no"><rect x="132" y="61" width="56" height="18" rx="9" /><path d="M142 65 L150 75 M150 65 L142 75" /></g>
-      <g className="c-chip c-chip--mid"><rect x="132" y="97" width="56" height="18" rx="9" /><path d="M141 106 L153 106" /></g>
+      <circle cx="87" cy="70" r="5" className="c-core-dot" />
+      <g {...S} className="c-draw"><path d="M106 70 L124 70" /><path d="M124 34 L124 106" /><path d="M124 34 L132 34" /><path d="M124 70 L132 70" /><path d="M124 106 L132 106" /></g>
+      <g className="c-chip c-chip--ok"><rect x="136" y="25" width="54" height="18" rx="9" /><path d="M155 34 L159 38 L166 30" /></g>
+      <g className="c-chip c-chip--no"><rect x="136" y="61" width="54" height="18" rx="9" /><path d="M159 65 L167 75 M167 65 L159 75" /></g>
+      <g className="c-chip c-chip--mid"><rect x="136" y="97" width="54" height="18" rx="9" /><path d="M157 106 L169 106" /></g>
     </svg>
   );
 }
@@ -73,8 +79,8 @@ function NextSessions() {
 
 const scenes = [
   { n: "01", title: "Training", text: "Your team learns a skill in your LMS. In pilot, MIRA records the session automatically, with consent.", Art: Training },
-  { n: "02", title: "Real work", text: "Real conversations with customers are recorded with every participant’s consent. In pilot.", Art: Work },
-  { n: "03", title: "MIRA core", text: "MIRA checks the recording against the trained skills: applied, not applied, or not enough evidence.", Art: CoreScene },
+  { n: "02", title: "Real work", text: "Real customer conversations, from calls to WhatsApp and email, are captured with every participant’s consent. In pilot.", Art: Work },
+  { n: "03", title: "MIRA core", text: "MIRA reads words, voice, video and written messages together and checks them against the trained skills. In pilot.", Art: CoreScene },
   { n: "04", title: "Manager", text: "The manager sees who needs support on which skill, with the quote behind it. In pilot.", Art: Manager },
   { n: "05", title: "Next sessions", text: "Later sessions show whether the skill now shows up. Deal-stage comparison: in pilot.", Art: NextSessions },
 ] as const;
